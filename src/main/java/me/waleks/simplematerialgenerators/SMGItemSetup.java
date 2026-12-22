@@ -17,6 +17,7 @@ public final class SMGItemSetup {
 
     public static void setup(@Nonnull SimpleMaterialGenerators plugin) {
         GeneratorSettings settings = new GeneratorSettings(plugin.getConfig(), plugin.getLogger());
+        settings.reportIgnored();
 
         new GeneratorMultiblock(SMGItems.SMG_ITEM_CATEGORY, SMGItems.SMG_GENERATOR_MULTIBLOCK).register(plugin);
 
