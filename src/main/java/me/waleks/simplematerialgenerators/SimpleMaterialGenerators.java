@@ -20,6 +20,7 @@ public class SimpleMaterialGenerators extends JavaPlugin implements SlimefunAddo
         SMGItemSetup.setup(this);
 
         Slimefun.getItemTranslationService().registerTranslations(this);
+        Slimefun.getItemTranslationService().registerResolver(new GeneratorStatsResolver(this));
         Slimefun.getLocalization().registerItemGroupTranslations(this);
     }
 
