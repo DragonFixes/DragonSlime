@@ -61,13 +61,11 @@ public class MaterialGenerator extends SlimefunItem {
                 Inventory inv = ((InventoryHolder) state).getInventory();
                 if (inv.firstEmpty() != -1) {
                     final BlockPosition pos = new BlockPosition(b);
-                    int progress = generatorProgress.getOrDefault(pos, 0);
+                    int progress = generatorProgress.getOrDefault(pos, 0) + 1;
 
                     if (progress >= this.rate) {
                         progress = 0;
                         inv.addItem(this.item.clone());
-                    } else {
-                        progress++;
                     }
                     generatorProgress.put(pos, progress);
                 }
