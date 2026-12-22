@@ -1,9 +1,12 @@
 options:
   auto-update: true
 
-# Configure the generation rate (in ticks) and item output amount for each generator.
-# - rate-in-ticks: Interval between generation cycles (minimum 2 ticks). Lower value means faster generation.
-# - output-amount: Number of items produced per cycle (minimum 1 item).
+# How fast each generator works and how much it makes. Read once at start-up, so restart the server after a change.
+# rate-in-ticks: how many Slimefun ticks a generator waits before it produces on the next one. Lower is faster.
+#   One Slimefun tick is URID.custom-ticker-delay of Slimefun's own config.yml, 10 server ticks unless you changed it.
+#   Values: whole number, 2 or more
+# output-amount: how many items it produces each time.
+#   Values: whole number from 1 to 64
 generators:
   cobblestone:
     rate-in-ticks: 4
