@@ -53,6 +53,11 @@ public class Networks extends JavaPlugin implements SlimefunAddon {
 
     @Override
     public void onEnable() {
+        if (!RequiredSlimefun.isPresent()) {
+            RequiredSlimefun.disable(this);
+            return;
+        }
+
         instance = this;
 
         // Startup banner intentionally omitted: Slimefun core logs every installed addon uniformly.
