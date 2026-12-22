@@ -61,6 +61,17 @@ public final class InfinityExpansion extends AbstractAddon {
         return createKey(key);
     }
 
+    /**
+     * @implNote Asked here and not in {@link #enable()}, which an older Slimefun never reaches: InfinityLib itself fails
+     *           on it before, so nothing is registered either way and this only says why.
+     */
+    @Override
+    protected void load() {
+        if (!RequiredSlimefun.isPresent()) {
+            RequiredSlimefun.disable(this);
+        }
+    }
+
     @Override
     protected void enable() {
         Plugin lx = getServer().getPluginManager().getPlugin("LiteXpansion");
