@@ -13,6 +13,11 @@ public class SimpleMaterialGenerators extends JavaPlugin implements SlimefunAddo
 
     @Override
     public void onEnable() {
+        if (!RequiredSlimefun.isPresent()) {
+            RequiredSlimefun.disable(this);
+            return;
+        }
+
         setInstance(this);
 
         saveDefaultConfig();

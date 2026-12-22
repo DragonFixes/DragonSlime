@@ -4,7 +4,7 @@ SimpleMaterialGenerators adds simple, upgradeable material generators to Slimefu
 
 | SMG | Slimefun5 | Minecraft |
 |---|---|---|
-| UNOFFICIAL | 5.2.0+ | 1.8.x to 26.x |
+| UNOFFICIAL | 5.3.3.1+ | 1.8.x to 26.x |
 
 Download the latest release and place it in your server's `plugins/` folder. Slimefun5 must be installed first.
 
