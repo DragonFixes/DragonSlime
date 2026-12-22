@@ -26,12 +26,12 @@ final class RequiredSlimefun {
         }
     }
 
-    /** Disables the addon, which must register nothing after this, and says why in the log. */
-    static void disable(@Nonnull JavaPlugin addon) {
+    static void explain(@Nonnull JavaPlugin addon) {
         String name = addon.getName();
-        addon.getLogger().severe(name + " needs Slimefun " + OLDEST_VERSION + " or newer, but this server runs " + addon.getServer().getPluginManager().getPlugin("Slimefun").getDescription().getVersion()
-            + ". " + name + " stays disabled. Update Slimefun, then restart the server."
-            + " Until then do not break the machines and blocks of " + name + ": for now they are plain blocks, and breaking one loses its contents.");
-        addon.getServer().getPluginManager().disablePlugin(addon);
+        addon.getLogger().severe(name + " needs Slimefun " + OLDEST_VERSION + " or newer, but this server runs "
+            + addon.getServer().getPluginManager().getPlugin("Slimefun").getDescription().getVersion()
+            + ". " + name + " stays disabled. Update Slimefun before players join, or they lose the researches of " + name + ", then restart the server."
+            + " Until then do not break or place the machines and blocks of " + name
+            + ": for now they are plain blocks, so breaking one loses it with its contents, and one placed now stays plain.");
     }
 }

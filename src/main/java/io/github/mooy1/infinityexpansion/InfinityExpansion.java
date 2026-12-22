@@ -62,18 +62,23 @@ public final class InfinityExpansion extends AbstractAddon {
     }
 
     /**
-     * @implNote Asked here and not in {@link #enable()}, which an older Slimefun never reaches: InfinityLib itself fails
-     *           on it before, so nothing is registered either way and this only says why.
+     * @implNote Says so before {@link #enable()}, which Slimefun 5.3.3 never reaches: InfinityLib itself fails on it. The
+     *           plugin cannot be disabled yet, so newer ones are refused there.
      */
     @Override
     protected void load() {
         if (!RequiredSlimefun.isPresent()) {
-            RequiredSlimefun.disable(this);
+            RequiredSlimefun.explain(this);
         }
     }
 
     @Override
     protected void enable() {
+        if (!RequiredSlimefun.isPresent()) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         Plugin lx = getServer().getPluginManager().getPlugin("LiteXpansion");
         if (lx != null && lx.getConfig().getBoolean("options.nerf-other-addons")) {
             Scheduler.run(() -> log(Level.WARNING,
