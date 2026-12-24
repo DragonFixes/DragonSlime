@@ -26,8 +26,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
+import io.github.thebusybiscuit.slimefun5.core.guide.options.ItemDescriptionsOption;
+import io.github.thebusybiscuit.slimefun5.core.services.localization.ItemTranslationService;
 import io.github.thebusybiscuit.slimefun5.core.services.localization.Language;
+import io.github.thebusybiscuit.slimefun5.core.services.localization.TranslationConfig;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.utils.ChestMenuUtils;
 import me.char321.sfadvancements.SFAdvancements;
 import me.char321.sfadvancements.api.Advancement;
 import me.char321.sfadvancements.api.AdvancementGroup;
@@ -280,22 +284,23 @@ public final class AdvancementContent {
     /** The advancement's display item with its name and lore in the viewer's own language. */
     @Nonnull
     public static ItemStack display(@Nullable Player viewer, @Nonnull Advancement advancement) {
-        return retexture(languageOf(viewer), ADVANCEMENTS, advancement.getDisplay(), advancement.getId());
+        return retexture(viewer, ADVANCEMENTS, advancement.getDisplay(), advancement.getId());
     }
 
     /** The group's display item with its name and lore in the viewer's own language. */
     @Nonnull
     public static ItemStack groupDisplay(@Nullable Player viewer, @Nonnull AdvancementGroup group) {
-        return retexture(languageOf(viewer), GROUPS, group.getDisplayItem(), group.getId());
+        return retexture(viewer, GROUPS, group.getDisplayItem(), group.getId());
     }
 
     /**
      * @implNote A {@code null} lore means the configuration authors none, which is NOT the same as
-     *           authoring an empty one: {@code display: ELECTRIC_GOLD_PAN} takes the whole template
-     *           stack, and overwriting its lore with an empty list would strip the item's own.
+     *           authoring an empty one: {@code display: ELECTRIC_GOLD_PAN} shows the item's own text.
+     *           That text is rendered here and the Slimefun id removed, because core's packet layer
+     *           replaces the lore of any stack with an id, authored lines and criteria included.
      */
     @Nonnull
-    private static ItemStack retexture(@Nullable String language, @Nonnull File file,
+    private static ItemStack retexture(@Nullable Player viewer, @Nonnull File file,
                                        @Nonnull ItemStack template, @Nonnull String id) {
         ItemStack item = template.clone();
         ItemMeta meta = item.getItemMeta();
@@ -304,7 +309,13 @@ public final class AdvancementContent {
             return item;
         }
 
+        String language = languageOf(viewer);
+        ItemTranslationService.RenderedDisplay own = ownDisplay(viewer, language, item);
         String name = displayName(language, file, id);
+
+        if (name == null && own != null) {
+            name = own.name;
+        }
 
         if (name != null) {
             meta.setDisplayName(name);
@@ -312,12 +323,30 @@ public final class AdvancementContent {
 
         List<String> lore = file.lines(language, id, "lore", id + ".display.lore");
 
+        if (lore == null && own != null) {
+            lore = own.lore;
+        }
+
         if (lore != null) {
             meta.setLore(lore);
         }
 
         item.setItemMeta(meta);
-        return item;
+        return ChestMenuUtils.stripTranslationIdentity(item);
+    }
+
+    /** A Slimefun item's own name and lore for this viewer, or {@code null} for any other item. */
+    @Nullable
+    private static ItemTranslationService.RenderedDisplay ownDisplay(@Nullable Player viewer, @Nullable String language,
+                                                                     @Nonnull ItemStack item) {
+        String itemId = Slimefun.getItemDataService().getItemData(item).orElse(null);
+
+        if (itemId == null) {
+            return null;
+        }
+
+        boolean descriptions = viewer == null || ItemDescriptionsOption.isEnabledFor(viewer);
+        return Slimefun.getItemTranslationService().renderForPacket(itemId, language, TranslationConfig.fallback(), descriptions);
     }
 
     @Nullable

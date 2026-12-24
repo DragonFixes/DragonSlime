@@ -379,7 +379,7 @@ public final class InfinityGroup extends FlexItemGroup {
 
         }
 
-        menu.addItem(NORMAL_RECIPE_TYPE, slimefunItem.getRecipeType().toItem(), ChestMenuUtils.getEmptyClickHandler());
+        menu.addItem(NORMAL_RECIPE_TYPE, slimefunItem.getRecipeType().getItem(player), ChestMenuUtils.getEmptyClickHandler());
 
         for (int slot : NORMAL_RECIPE_BACKGROUND) {
             menu.addItem(slot, ChestMenuUtils.getBackground(), ChestMenuUtils.getEmptyClickHandler());
