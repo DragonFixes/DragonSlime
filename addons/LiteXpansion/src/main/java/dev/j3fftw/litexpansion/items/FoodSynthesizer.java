@@ -21,9 +21,9 @@ public class FoodSynthesizer extends SlimefunItem implements Rechargeable, NotPl
 
     public FoodSynthesizer() {
         super(Items.LITEXPANSION, Items.FOOD_SYNTHESIZER, RecipeType.ENHANCED_CRAFTING_TABLE, new ItemStack[] {
-            SlimefunItems.PLASTIC_SHEET.item(), new ItemStack(MaterialCompat.safe(XMaterial.COOKED_BEEF)), SlimefunItems.PLASTIC_SHEET.item(),
-            new ItemStack(MaterialCompat.safe(XMaterial.APPLE)), SlimefunItems.COOLER.item(), new ItemStack(MaterialCompat.safe(XMaterial.APPLE)),
-            SlimefunItems.PLASTIC_SHEET.item(), new ItemStack(MaterialCompat.safe(XMaterial.COOKED_BEEF)), SlimefunItems.PLASTIC_SHEET.item()
+            SlimefunItems.PLASTIC_SHEET.item(), MaterialCompat.stack(XMaterial.COOKED_BEEF), SlimefunItems.PLASTIC_SHEET.item(),
+            MaterialCompat.stack(XMaterial.APPLE), SlimefunItems.COOLER.item(), MaterialCompat.stack(XMaterial.APPLE),
+            SlimefunItems.PLASTIC_SHEET.item(), MaterialCompat.stack(XMaterial.COOKED_BEEF), SlimefunItems.PLASTIC_SHEET.item()
         });
     }
 

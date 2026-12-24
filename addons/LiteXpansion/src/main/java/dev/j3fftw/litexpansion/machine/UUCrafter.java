@@ -56,7 +56,7 @@ public class UUCrafter extends SlimefunItem implements InventoryBlock, EnergyNet
 
     public UUCrafter() {
         super(Items.LITEXPANSION, Items.UU_CRAFTER, RecipeType.ENHANCED_CRAFTING_TABLE, new ItemStack[] {
-            Items.UU_MATTER.item(), new ItemStack(MaterialCompat.safe(XMaterial.CRAFTING_TABLE)), Items.UU_MATTER.item(),
+            Items.UU_MATTER.item(), MaterialCompat.stack(XMaterial.CRAFTING_TABLE), Items.UU_MATTER.item(),
             Items.CARGO_CONFIGURATOR.item(), Items.ADVANCED_MACHINE_BLOCK.item(), Items.GLASS_CUTTER.item(),
             Items.UU_MATTER.item(), Items.UU_MATTER.item(), Items.UU_MATTER.item()
         });

@@ -45,8 +45,8 @@ public class MiningDrill extends SimpleSlimefunItem<ItemUseHandler> implements L
         }),
         DIAMOND(Items.DIAMOND_DRILL, new ItemStack[] {
             null, null, null,
-            null, new ItemStack(MaterialCompat.safe(XMaterial.DIAMOND)), null,
-            new ItemStack(MaterialCompat.safe(XMaterial.DIAMOND)), Items.MINING_DRILL.item(), new ItemStack(MaterialCompat.safe(XMaterial.DIAMOND))
+            null, MaterialCompat.stack(XMaterial.DIAMOND), null,
+            MaterialCompat.stack(XMaterial.DIAMOND), Items.MINING_DRILL.item(), MaterialCompat.stack(XMaterial.DIAMOND)
         });
 
         @Nonnull

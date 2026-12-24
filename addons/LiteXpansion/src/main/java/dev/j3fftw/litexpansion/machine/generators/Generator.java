@@ -25,7 +25,7 @@ public class Generator extends CoalGenerator {
         super(Items.LITEXPANSION, Items.GENERATOR, RecipeType.ENHANCED_CRAFTING_TABLE, new ItemStack[] {
             null, Items.RE_BATTERY.item(), null,
             null, Items.MACHINE_BLOCK.item(), null,
-            null, new ItemStack(MaterialCompat.safe(XMaterial.FURNACE)), null
+            null, MaterialCompat.stack(XMaterial.FURNACE), null
         });
     }
 
@@ -38,7 +38,7 @@ public class Generator extends CoalGenerator {
     @Nonnull
     @Override
     public ItemStack getProgressBar() {
-        return new ItemStack(MaterialCompat.safe(XMaterial.FIRE_CHARGE));
+        return MaterialCompat.stack(XMaterial.FIRE_CHARGE);
     }
 
     @Override
@@ -50,38 +50,38 @@ public class Generator extends CoalGenerator {
     protected void registerDefaultFuelTypes() {
         super.registerDefaultFuelTypes();
 
-        super.registerFuel(new MachineFuel(100, new ItemStack(MaterialCompat.safe(XMaterial.LAVA_BUCKET))));
-        super.registerFuel(new MachineFuel(8, new ItemStack(MaterialCompat.safe(XMaterial.CHARCOAL))));
-        super.registerFuel(new MachineFuel(6, new ItemStack(MaterialCompat.safe(XMaterial.SCAFFOLDING))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.WOODEN_AXE))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.WOODEN_HOE))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.WOODEN_PICKAXE))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.WOODEN_SHOVEL))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.WOODEN_SWORD))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.LADDER))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.CRAFTING_TABLE))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.CARTOGRAPHY_TABLE))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.FLETCHING_TABLE))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.SMITHING_TABLE))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.LOOM))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.BOOKSHELF))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.LECTERN))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.COMPOSTER))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.CHEST))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.TRAPPED_CHEST))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.BARREL))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.DAYLIGHT_DETECTOR))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.JUKEBOX))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.NOTE_BLOCK))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.BROWN_MUSHROOM_BLOCK))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.RED_MUSHROOM_BLOCK))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.MUSHROOM_STEM))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.CROSSBOW))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.BOW))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.FISHING_ROD))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.BOWL))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.STICK))));
-        super.registerFuel(new MachineFuel(1, new ItemStack(MaterialCompat.safe(XMaterial.BAMBOO))));
+        super.registerFuel(new MachineFuel(100, MaterialCompat.stack(XMaterial.LAVA_BUCKET)));
+        super.registerFuel(new MachineFuel(8, MaterialCompat.stack(XMaterial.CHARCOAL)));
+        super.registerFuel(new MachineFuel(6, MaterialCompat.stack(XMaterial.SCAFFOLDING)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.WOODEN_AXE)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.WOODEN_HOE)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.WOODEN_PICKAXE)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.WOODEN_SHOVEL)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.WOODEN_SWORD)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.LADDER)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.CRAFTING_TABLE)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.CARTOGRAPHY_TABLE)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.FLETCHING_TABLE)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.SMITHING_TABLE)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.LOOM)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.BOOKSHELF)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.LECTERN)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.COMPOSTER)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.CHEST)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.TRAPPED_CHEST)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.BARREL)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.DAYLIGHT_DETECTOR)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.JUKEBOX)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.NOTE_BLOCK)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.BROWN_MUSHROOM_BLOCK)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.RED_MUSHROOM_BLOCK)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.MUSHROOM_STEM)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.CROSSBOW)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.BOW)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.FISHING_ROD)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.BOWL)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.STICK)));
+        super.registerFuel(new MachineFuel(1, MaterialCompat.stack(XMaterial.BAMBOO)));
 
         for (Material mat : TagCompat.values("ITEMS_BANNERS")) {
             super.registerFuel(new MachineFuel(1, new ItemStack(mat)));

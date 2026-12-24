@@ -38,6 +38,11 @@ public class LiteXpansion extends JavaPlugin implements SlimefunAddon {
 
     @Override
     public void onEnable() {
+        if (!RequiredSlimefun.isPresent()) {
+            RequiredSlimefun.disable(this);
+            return;
+        }
+
         setInstance(this);
 
         if (!new File(getDataFolder(), "config.yml").exists()) {

@@ -37,7 +37,7 @@ public class GlassCutter extends SimpleSlimefunItem<ItemUseHandler> implements L
     public GlassCutter() {
         super(Items.LITEXPANSION, Items.GLASS_CUTTER, RecipeType.ENHANCED_CRAFTING_TABLE, new ItemStack[] {
             Items.REFINED_IRON.item(), Items.REFINED_IRON.item(), Items.REFINED_IRON.item(),
-            new ItemStack(MaterialCompat.safe(XMaterial.SHEARS)), Items.ADVANCED_CIRCUIT.item(), new ItemStack(MaterialCompat.safe(XMaterial.SHEARS)),
+            MaterialCompat.stack(XMaterial.SHEARS), Items.ADVANCED_CIRCUIT.item(), MaterialCompat.stack(XMaterial.SHEARS),
             null, Items.CARBON_PLATE.item(), null
         });
 

@@ -41,7 +41,7 @@ import javax.annotation.Nonnull;
 final class ItemSetup {
 
     static final ItemSetup INSTANCE = new ItemSetup();
-    private final ItemStack glass = new ItemStack(MaterialCompat.safe(XMaterial.GLASS));
+    private final ItemStack glass = MaterialCompat.stack(XMaterial.GLASS);
     private final SlimefunAddon plugin = LiteXpansion.getInstance();
     private boolean initialised;
     private ItemStack rubberItem;
@@ -131,7 +131,7 @@ final class ItemSetup {
             this.rubberItem = SlimefunItem.getById("SLIMETECH_RUBBER").getItem();
         } else {
             this.rubberItem = Items.RUBBER.item();
-            registerNonPlaceableItem(Items.RUBBER, RubberSynthesizer.RECIPE_TYPE, SlimefunItems.OIL_BUCKET.item());
+            registerNonPlaceableItem(Items.RUBBER, 8, RubberSynthesizer.RECIPE_TYPE, SlimefunItems.OIL_BUCKET.item());
             new RubberSynthesizer().register(plugin);
         }
     }
@@ -189,10 +189,10 @@ final class ItemSetup {
 
         registerItem(Items.RE_BATTERY, RecipeType.ENHANCED_CRAFTING_TABLE,
             null, Items.TIN_CABLE.item(), null,
-            Items.TIN_ITEM_CASING.item(), new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)), Items.TIN_ITEM_CASING.item(),
-            Items.TIN_ITEM_CASING.item(), new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)), Items.TIN_ITEM_CASING.item()
+            Items.TIN_ITEM_CASING.item(), MaterialCompat.stack(XMaterial.REDSTONE), Items.TIN_ITEM_CASING.item(),
+            Items.TIN_ITEM_CASING.item(), MaterialCompat.stack(XMaterial.REDSTONE), Items.TIN_ITEM_CASING.item()
         );
-        registerNonPlaceableItem(Items.GOLD_PLATE, MetalForge.RECIPE_TYPE, new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
+        registerNonPlaceableItem(Items.GOLD_PLATE, MetalForge.RECIPE_TYPE, MaterialCompat.stack(XMaterial.GOLD_INGOT));
 
         registerNonPlaceableItem(Items.GOLD_ITEM_CASING, ManualMill.RECIPE_TYPE, Items.GOLD_PLATE.item());
 
@@ -204,29 +204,29 @@ final class ItemSetup {
             this.rubberItem, Items.UNINSULATED_GOLD_CABLE.item()
         );
 
-        registerNonPlaceableItem(Items.IRON_PLATE, MetalForge.RECIPE_TYPE, new ItemStack(MaterialCompat.safe(XMaterial.IRON_INGOT)));
+        registerNonPlaceableItem(Items.IRON_PLATE, MetalForge.RECIPE_TYPE, MaterialCompat.stack(XMaterial.IRON_INGOT));
         registerNonPlaceableItem(Items.IRON_ITEM_CASING, ManualMill.RECIPE_TYPE, Items.IRON_PLATE.item());
-        registerNonPlaceableItem(Items.DIAMOND_PLATE, MetalForge.RECIPE_TYPE, new ItemStack(MaterialCompat.safe(XMaterial.DIAMOND)));
+        registerNonPlaceableItem(Items.DIAMOND_PLATE, MetalForge.RECIPE_TYPE, MaterialCompat.stack(XMaterial.DIAMOND));
         registerNonPlaceableItem(Items.THORIUM_PLATE, MetalForge.RECIPE_TYPE, Items.THORIUM.item());
 
 
         registerNonPlaceableItem(Items.ELECTRONIC_CIRCUIT, RecipeType.ENHANCED_CRAFTING_TABLE,
             Items.COPPER_CABLE.item(), Items.COPPER_CABLE.item(), Items.COPPER_CABLE.item(),
-            new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)), Items.REFINED_IRON.item(), new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)),
+            MaterialCompat.stack(XMaterial.REDSTONE), Items.REFINED_IRON.item(), MaterialCompat.stack(XMaterial.REDSTONE),
             Items.COPPER_CABLE.item(), Items.COPPER_CABLE.item(), Items.COPPER_CABLE.item()
         );
 
         registerNonPlaceableItem(Items.ADVANCED_CIRCUIT, RecipeType.ENHANCED_CRAFTING_TABLE,
-            new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)), new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI)), new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)),
-            new ItemStack(MaterialCompat.safe(XMaterial.GLOWSTONE_DUST)), Items.ELECTRONIC_CIRCUIT.item(), new ItemStack(MaterialCompat.safe(XMaterial.GLOWSTONE_DUST)),
-            new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)), new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI)), new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE))
+            MaterialCompat.stack(XMaterial.REDSTONE), MaterialCompat.stack(XMaterial.LAPIS_LAZULI), MaterialCompat.stack(XMaterial.REDSTONE),
+            MaterialCompat.stack(XMaterial.GLOWSTONE_DUST), Items.ELECTRONIC_CIRCUIT.item(), MaterialCompat.stack(XMaterial.GLOWSTONE_DUST),
+            MaterialCompat.stack(XMaterial.REDSTONE), MaterialCompat.stack(XMaterial.LAPIS_LAZULI), MaterialCompat.stack(XMaterial.REDSTONE)
         );
 
 
         registerItem(Items.LAPOTRON_CRYSTAL, RecipeType.ENHANCED_CRAFTING_TABLE,
-            new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI)), Items.ADVANCED_CIRCUIT.item(), new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI)),
-            new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI)), SlimefunItems.POWER_CRYSTAL.item(), new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI)),
-            new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI)), Items.ADVANCED_CIRCUIT.item(), new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI))
+            MaterialCompat.stack(XMaterial.LAPIS_LAZULI), Items.ADVANCED_CIRCUIT.item(), MaterialCompat.stack(XMaterial.LAPIS_LAZULI),
+            MaterialCompat.stack(XMaterial.LAPIS_LAZULI), SlimefunItems.POWER_CRYSTAL.item(), MaterialCompat.stack(XMaterial.LAPIS_LAZULI),
+            MaterialCompat.stack(XMaterial.LAPIS_LAZULI), Items.ADVANCED_CIRCUIT.item(), MaterialCompat.stack(XMaterial.LAPIS_LAZULI)
         );
 
         registerItem(Items.POWER_UNIT, RecipeType.ENHANCED_CRAFTING_TABLE,
@@ -236,26 +236,26 @@ final class ItemSetup {
         );
 
         registerNonPlaceableItem(Items.REFINED_IRON, RefinedSmeltery.RECIPE_TYPE,
-            new ItemStack(MaterialCompat.safe(XMaterial.IRON_INGOT))
+            MaterialCompat.stack(XMaterial.IRON_INGOT)
         );
 
         RecipeType.SMELTERY.register(new ItemStack[] {Items.LAPIS_DUST.item()},
-            new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_LAZULI))
+            MaterialCompat.stack(XMaterial.LAPIS_LAZULI)
         );
         RecipeType.SMELTERY.register(new ItemStack[] {Items.REDSTONE_DUST.item()},
-            new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE))
+            MaterialCompat.stack(XMaterial.REDSTONE)
         );
         RecipeType.SMELTERY.register(new ItemStack[] {Items.DIAMOND_DUST.item()},
-            new ItemStack(MaterialCompat.safe(XMaterial.DIAMOND))
+            MaterialCompat.stack(XMaterial.DIAMOND)
         );
         RecipeType.SMELTERY.register(new ItemStack[] {Items.EMERALD_DUST.item()},
-            new ItemStack(MaterialCompat.safe(XMaterial.EMERALD))
+            MaterialCompat.stack(XMaterial.EMERALD)
         );
         RecipeType.SMELTERY.register(new ItemStack[] {Items.QUARTZ_DUST.item()},
-            new ItemStack(MaterialCompat.safe(XMaterial.QUARTZ))
+            MaterialCompat.stack(XMaterial.QUARTZ)
         );
         RecipeType.SMELTERY.register(new ItemStack[] {Items.ANCIENT_DEBRIS_DUST.item()},
-            new ItemStack(MaterialCompat.safe(XMaterial.NETHERITE_INGOT))
+            MaterialCompat.stack(XMaterial.NETHERITE_INGOT)
         );
 
         new MagThor().register(plugin);
@@ -274,7 +274,7 @@ final class ItemSetup {
         }).register(plugin);
         registerNonPlaceableItem(Items.IRIDIUM_PLATE, MetalForge.RECIPE_TYPE,
             Items.IRIDIUM.item(), Items.ADVANCED_ALLOY.item(), Items.IRIDIUM.item(),
-            Items.ADVANCED_ALLOY.item(), new ItemStack(MaterialCompat.safe(XMaterial.DIAMOND)), Items.ADVANCED_ALLOY.item(),
+            Items.ADVANCED_ALLOY.item(), MaterialCompat.stack(XMaterial.DIAMOND), Items.ADVANCED_ALLOY.item(),
             Items.IRIDIUM.item(), Items.ADVANCED_ALLOY.item(), Items.IRIDIUM.item()
         );
 
@@ -284,7 +284,7 @@ final class ItemSetup {
 
     private void registerCarbonStuff() {
         new DyeItem(Items.LITEXPANSION, Items.COAL_DUST, RecipeType.ORE_CRUSHER,
-            createSingleItemRecipe(new ItemStack(MaterialCompat.safe(XMaterial.COAL)))).register(plugin);
+            createSingleItemRecipe(MaterialCompat.stack(XMaterial.COAL))).register(plugin);
         new DyeItem(Items.LITEXPANSION, Items.RAW_CARBON_FIBRE, RecipeType.ENHANCED_CRAFTING_TABLE, new ItemStack[] {
             Items.COAL_DUST.item(), Items.COAL_DUST.item(), null,
             Items.COAL_DUST.item(), Items.COAL_DUST.item(), null,

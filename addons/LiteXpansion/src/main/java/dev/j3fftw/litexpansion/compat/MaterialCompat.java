@@ -62,12 +62,20 @@ public final class MaterialCompat {
     }
 
     /**
-     * Resolves an {@link XMaterial} to an {@link ItemStack}, preserving the legacy data value
-     * (e.g. SKULL_ITEM:3 = player head) that {@link #safe(XMaterial)} drops on 1.8-1.12.
+     * A stack of {@code material} as core's {@code MaterialCompat.stack} builds it: with its legacy data value below
+     * 1.13 (SKULL_ITEM:3, granite as STONE:1), and core's own substitute when the running version lacks it.
+     *
+     * @implNote Only recipe ingredients and results go through here, so core alone decides how a recipe holding an
+     *           item this version lacks is handled. A multiblock structure keeps {@link #safe(XMaterial)}: it is
+     *           built from placed blocks, and core's substitute may be no block at all.
      */
     @javax.annotation.Nonnull
     public static org.bukkit.inventory.ItemStack stack(@javax.annotation.Nonnull XMaterial material) {
-        org.bukkit.inventory.ItemStack item = material.parseItem();
-        return item != null ? item : new org.bukkit.inventory.ItemStack(safe(material));
+        return io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat.stack(material);
+    }
+
+    @javax.annotation.Nonnull
+    public static org.bukkit.inventory.ItemStack stack(@javax.annotation.Nonnull XMaterial material, int amount) {
+        return io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat.stack(material, amount);
     }
 }

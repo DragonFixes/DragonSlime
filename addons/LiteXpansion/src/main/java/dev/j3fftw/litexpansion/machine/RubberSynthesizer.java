@@ -36,15 +36,15 @@ public class RubberSynthesizer extends AContainer implements RecipeDisplayItem, 
         super(Items.LITEXPANSION, Items.RUBBER_SYNTHESIZER_MACHINE, RecipeType.ENHANCED_CRAFTING_TABLE,
             new ItemStack[] {
                 SlimefunItems.REINFORCED_PLATE.item(), SlimefunItems.MEDIUM_CAPACITOR.item(), SlimefunItems.REINFORCED_PLATE.item(),
-                new ItemStack(MaterialCompat.safe(XMaterial.PISTON)), Items.MACHINE_BLOCK.item(), new ItemStack(MaterialCompat.safe(XMaterial.PISTON)),
-                SlimefunItems.REINFORCED_PLATE.item(), new ItemStack(MaterialCompat.safe(XMaterial.FLINT_AND_STEEL)), SlimefunItems.REINFORCED_PLATE.item()
+                MaterialCompat.stack(XMaterial.PISTON), Items.MACHINE_BLOCK.item(), MaterialCompat.stack(XMaterial.PISTON),
+                SlimefunItems.REINFORCED_PLATE.item(), MaterialCompat.stack(XMaterial.FLINT_AND_STEEL), SlimefunItems.REINFORCED_PLATE.item()
             });
     }
 
     @Override
     protected void registerDefaultRecipes() {
         registerRecipe(13, new ItemStack[] {SlimefunItems.OIL_BUCKET.asQuantity(1)},
-            new ItemStack[] {Items.RUBBER.asQuantity(8), new ItemStack(MaterialCompat.safe(XMaterial.BUCKET))});
+            new ItemStack[] {Items.RUBBER.asQuantity(8), MaterialCompat.stack(XMaterial.BUCKET)});
     }
 
     @Nonnull
@@ -62,7 +62,7 @@ public class RubberSynthesizer extends AContainer implements RecipeDisplayItem, 
 
     @Override
     public ItemStack getProgressBar() {
-        return new ItemStack(MaterialCompat.safe(XMaterial.FIRE_CHARGE));
+        return MaterialCompat.stack(XMaterial.FIRE_CHARGE);
     }
 
     @Nonnull

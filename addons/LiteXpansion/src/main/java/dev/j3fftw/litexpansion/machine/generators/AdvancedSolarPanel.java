@@ -159,7 +159,7 @@ public class AdvancedSolarPanel extends SlimefunItem implements InventoryBlock, 
 
         HYBRID(Items.HYBRID_SOLAR_PANEL, HYBRID_DAY_RATE, HYBRID_NIGHT_RATE, HYBRID_OUTPUT, HYBRID_STORAGE,
             new ItemStack[] {
-                Items.CARBON_PLATE.item(), new ItemStack(MaterialCompat.safe(XMaterial.LAPIS_BLOCK)), Items.CARBON_PLATE.item(),
+                Items.CARBON_PLATE.item(), MaterialCompat.stack(XMaterial.LAPIS_BLOCK), Items.CARBON_PLATE.item(),
                 Items.IRIDIUM_PLATE.item(), Items.ADVANCED_MACHINE_BLOCK.item(), Items.IRIDIUM_PLATE.item(),
                 SlimefunItems.ADVANCED_CIRCUIT_BOARD.item(), Items.IRIDIUM_PLATE.item(), SlimefunItems.ADVANCED_CIRCUIT_BOARD.item()
             }),

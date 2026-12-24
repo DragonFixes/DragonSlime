@@ -1,6 +1,7 @@
 package dev.j3fftw.litexpansion.machine.extensions;
 
 import dev.j3fftw.litexpansion.utils.Messages;
+import io.github.thebusybiscuit.slimefun5.api.events.MultiBlockCraftEvent;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
@@ -8,13 +9,12 @@ import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.core.multiblocks.MultiBlockMachine;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.implementation.items.backpacks.SlimefunBackpack;
-import io.github.thebusybiscuit.slimefun5.libraries.dough.items.CustomItemStack;
-import io.github.thebusybiscuit.slimefun5.libraries.dough.items.ItemUtils;
 import io.github.thebusybiscuit.slimefun5.libraries.paperlib.PaperLib;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import dev.j3fftw.litexpansion.compat.MaterialCompat;
 import io.github.thebusybiscuit.slimefun5.libraries.xseries.XMaterial;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import dev.j3fftw.litexpansion.compat.ParticleCompat;
@@ -36,16 +36,27 @@ public abstract class CraftingMultiBlock extends MultiBlockMachine {
         super(itemGroup, item, recipe, machineRecipes, trigger);
     }
 
-    protected Inventory createVirtualInventory(Inventory inv) {
+    /**
+     * A copy of the dispenser after the craft took its inputs, so the output may use the room they leave.
+     */
+    protected Inventory createVirtualInventory(Inventory inv, ItemStack[] recipe) {
         Inventory fakeInv = Bukkit.createInventory(null, 9, "Fake Inventory");
 
         for (int j = 0; j < inv.getContents().length; j++) {
-            ItemStack stack = inv.getContents()[j] != null && inv.getContents()[j].getAmount() > 1 ?
-                CustomItemStack.create(inv.getContents()[j], inv.getContents()[j].getAmount() - 1) : null;
-            fakeInv.setItem(j, stack);
+            ItemStack stack = inv.getContents()[j];
+            fakeInv.setItem(j, stack == null ? null : stack.clone());
         }
 
+        consumeInputs(fakeInv, recipe);
         return fakeInv;
+    }
+
+    private static void consumeInputs(Inventory inv, ItemStack[] recipe) {
+        for (int j = 0; j < recipe.length; j++) {
+            if (recipe[j] != null) {
+                InventoryCompat.consumeSlot(inv, j, recipe[j].getAmount(), true);
+            }
+        }
     }
 
     @Override
@@ -69,9 +80,11 @@ public abstract class CraftingMultiBlock extends MultiBlockMachine {
             for (ItemStack[] input : inputs) {
                 if (isCraftable(inv, input)) {
                     ItemStack output = RecipeType.getRecipeOutputList(this, input).clone();
+                    MultiBlockCraftEvent event = new MultiBlockCraftEvent(p, this, input, output);
 
-                    if (SlimefunUtils.canPlayerUseItem(p, output, true)) {
-                        craft(inv, dispenser, p, b, output);
+                    Bukkit.getPluginManager().callEvent(event);
+                    if (!event.isCancelled() && SlimefunUtils.canPlayerUseItem(p, output, true)) {
+                        craft(inv, dispenser, p, b, event.getOutput(), input);
                     }
 
                     return;
@@ -82,22 +95,18 @@ public abstract class CraftingMultiBlock extends MultiBlockMachine {
         }
     }
 
-    private void craft(Inventory inv, Block dispenser, Player p, Block b, ItemStack output) {
-        Inventory fakeInv = createVirtualInventory(inv);
+    private void craft(Inventory inv, Block dispenser, Player p, Block b, ItemStack output, ItemStack[] recipe) {
+        Inventory fakeInv = createVirtualInventory(inv, recipe);
         Inventory outputInv = findOutputInventory(output, dispenser, inv, fakeInv);
 
         if (outputInv != null) {
-            for (int j = 0; j < 9; j++) {
-                ItemStack item = inv.getContents()[j];
-
-                if (item != null && item.getType() != MaterialCompat.safe(XMaterial.AIR)) {
-                    ItemUtils.consumeItem(item, true);
-                }
-            }
+            consumeInputs(inv, recipe);
 
             SoundCompat.play(b.getLocation(), "BLOCK_WOODEN_BUTTON_CLICK_ON", 1, 1);
 
-            outputInv.addItem(output);
+            for (ItemStack rest : outputInv.addItem(output).values()) {
+                dispenser.getWorld().dropItemNaturally(dispenser.getLocation(), rest);
+            }
 
             if (removeSpecialBlock()) {
                 final Block specialBlock = getSpecialBlock(dispenser);

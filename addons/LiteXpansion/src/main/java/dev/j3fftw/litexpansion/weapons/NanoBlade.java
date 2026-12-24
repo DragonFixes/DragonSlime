@@ -32,8 +32,8 @@ public class NanoBlade extends SimpleSlimefunItem<ItemUseHandler> implements Rec
 
     public NanoBlade() {
         super(Items.LITEXPANSION, Items.NANO_BLADE, MetalForge.RECIPE_TYPE, new ItemStack[] {
-                new ItemStack(MaterialCompat.safe(XMaterial.GLOWSTONE_DUST)), Items.ADVANCED_ALLOY.item(), null,
-                new ItemStack(MaterialCompat.safe(XMaterial.GLOWSTONE_DUST)), Items.ADVANCED_ALLOY.item(), null,
+                MaterialCompat.stack(XMaterial.GLOWSTONE_DUST), Items.ADVANCED_ALLOY.item(), null,
+                MaterialCompat.stack(XMaterial.GLOWSTONE_DUST), Items.ADVANCED_ALLOY.item(), null,
                 Items.CARBON_PLATE.item(), SlimefunItems.POWER_CRYSTAL.item(), Items.CARBON_PLATE.item()
             }
         );

@@ -26,8 +26,8 @@ public class Converter extends AContainer implements PoweredMachine {
     public Converter() {
         super(Items.LITEXPANSION, Items.CONVERTER, RecipeType.ENHANCED_CRAFTING_TABLE,
             new ItemStack[] {
-                new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)), new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)), new ItemStack(MaterialCompat.safe(XMaterial.REDSTONE)),
-                new ItemStack(MaterialCompat.safe(XMaterial.COBBLESTONE)), Items.ADVANCED_MACHINE_BLOCK.item(), new ItemStack(MaterialCompat.safe(XMaterial.COBBLESTONE)),
+                MaterialCompat.stack(XMaterial.REDSTONE), MaterialCompat.stack(XMaterial.REDSTONE), MaterialCompat.stack(XMaterial.REDSTONE),
+                MaterialCompat.stack(XMaterial.COBBLESTONE), Items.ADVANCED_MACHINE_BLOCK.item(), MaterialCompat.stack(XMaterial.COBBLESTONE),
                 null, Items.ADVANCED_CIRCUIT.item(), null
             });
     }
@@ -40,18 +40,18 @@ public class Converter extends AContainer implements PoweredMachine {
             addRecipe(SlimefunItems.COPPER_INGOT.item().clone(), new ItemStack(copperIngot));
         }
 
-        addRecipe(new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)), SlimefunItems.GOLD_4K.item().clone());
-        addRecipe(SlimefunItems.GOLD_4K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_6K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_8K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_10K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_12K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_14K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_16K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_20K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_22K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_24K.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_INGOT)));
-        addRecipe(SlimefunItems.GOLD_24K_BLOCK.item().clone(), new ItemStack(MaterialCompat.safe(XMaterial.GOLD_BLOCK)));
+        addRecipe(MaterialCompat.stack(XMaterial.GOLD_INGOT), SlimefunItems.GOLD_4K.item().clone());
+        addRecipe(SlimefunItems.GOLD_4K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_6K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_8K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_10K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_12K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_14K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_16K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_20K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_22K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_24K.item().clone(), MaterialCompat.stack(XMaterial.GOLD_INGOT));
+        addRecipe(SlimefunItems.GOLD_24K_BLOCK.item().clone(), MaterialCompat.stack(XMaterial.GOLD_BLOCK));
     }
 
     private void addRecipe(ItemStack input, ItemStack output) {
@@ -60,7 +60,7 @@ public class Converter extends AContainer implements PoweredMachine {
 
     @Override
     public ItemStack getProgressBar() {
-        return new ItemStack(MaterialCompat.safe(XMaterial.FIRE_CHARGE));
+        return MaterialCompat.stack(XMaterial.FIRE_CHARGE);
     }
 
     @Nonnull
