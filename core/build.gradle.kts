@@ -227,6 +227,7 @@ tasks {
         include("**/AContainerRecipeRegistrationTest*")
         include("**/VersionItemFormsTest*")
         include("**/UncraftableItemsTest*")
+        include("**/GuideIconLoreTest*")
         include("**/DefaultConfigTest*")
         include("**/MaterialCompatItemFormTest*")
         include("**/MaterialCompatPresentTest*")

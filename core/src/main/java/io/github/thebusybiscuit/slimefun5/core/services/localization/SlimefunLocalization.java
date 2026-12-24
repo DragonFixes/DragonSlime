@@ -45,6 +45,7 @@ import io.github.thebusybiscuit.slimefun5.api.SlimefunBranch;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.core.services.LocalizationService;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.utils.ChestMenuUtils;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ReflectionCompat;
 
 import net.md_5.bungee.api.ChatMessageType;
@@ -537,12 +538,17 @@ public abstract class SlimefunLocalization implements Keyed {
         Language language = getLanguage(p);
         NamespacedKey key = recipeType.getKey();
 
-        return CustomItemStack.create(item, meta -> {
+        String machineId = Slimefun.getItemDataService().getItemData(item).orElse(null);
+        SlimefunItem machine = machineId == null ? null : SlimefunItem.getById(machineId);
+
+        ItemStack icon = CustomItemStack.create(item, meta -> {
             String displayName = getStringOrNull(language, LanguageFile.RECIPES, key.getNamespace() + "." + key.getKey() + ".name");
 
             // Set the display name if possible, else keep the default item name.
             if (displayName != null) {
                 meta.setDisplayName(ChatColor.AQUA + displayName);
+            } else if (machine != null) {
+                meta.setDisplayName(Slimefun.getItemTranslationService().getName(p, machine));
             }
 
             List<String> lore = getStringListOrNull(language, LanguageFile.RECIPES, key.getNamespace() + "." + key.getKey() + ".lore");
@@ -556,6 +562,10 @@ public abstract class SlimefunLocalization implements Keyed {
             VersionedItemFlag.addFlags(meta, VersionedItemFlag.HIDE_ATTRIBUTES);
             VersionedItemFlag.addFlags(meta, VersionedItemFlag.HIDE_ENCHANTS);
         });
+
+        // The packet layer would replace the recipe type's own lore with the machine's. An icon without such lore
+        // keeps its id, so it shows the machine's description.
+        return machine != null && !HiddenLore.of(icon, machineId).isEmpty() ? ChestMenuUtils.stripTranslationIdentity(icon) : icon;
     }
 
     public void sendMessage(@Nonnull CommandSender recipient, @Nonnull String key, boolean addPrefix) {

@@ -66,6 +66,7 @@ import io.github.thebusybiscuit.slimefun5.core.guide.categories.CategoryItemGrou
 import io.github.thebusybiscuit.slimefun5.core.guide.categories.CategoryMenuBuilder;
 import io.github.thebusybiscuit.slimefun5.core.multiblocks.MultiBlock;
 import io.github.thebusybiscuit.slimefun5.core.multiblocks.MultiBlockMachine;
+import io.github.thebusybiscuit.slimefun5.core.services.localization.HiddenLore;
 import io.github.thebusybiscuit.slimefun5.core.services.localization.ItemTranslationService;
 import io.github.thebusybiscuit.slimefun5.core.services.sounds.SoundEffect;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
@@ -1646,6 +1647,7 @@ public class SurvivalSlimefunGuide implements SlimefunGuideImplementation {
     private void addDisplayRecipe(ChestMenu menu, PlayerProfile profile, List<ItemStack> recipes, int slot, int i, int page) {
         if ((i + (page * 18)) < recipes.size()) {
             ItemStack displayItem = recipes.get(i + (page * 18));
+            ItemStack clickTarget = null;
 
             /*
              * We want to clone this item to avoid corrupting the original
@@ -1653,6 +1655,7 @@ public class SurvivalSlimefunGuide implements SlimefunGuideImplementation {
              */
             if (displayItem != null) {
                 displayItem = DataValues.shown(displayItem.clone());
+                clickTarget = displayItem.clone();
 
                 // Re-localize Slimefun items into the viewing player's language (vanilla items
                 // are already shown in the client's locale by Minecraft). Only the name is
@@ -1668,17 +1671,23 @@ public class SurvivalSlimefunGuide implements SlimefunGuideImplementation {
                         meta.setDisplayName(name);
                         displayItem.setItemMeta(meta);
                     }
+
+                    // The packet layer would replace recipe-specific lore, such as how long a fuel lasts, with
+                    // the item's own.
+                    if (!HiddenLore.of(displayItem, sfItem.getId()).isEmpty()) {
+                        ChestMenuUtils.stripTranslationIdentity(displayItem);
+                    }
                 }
             }
 
             menu.replaceExistingItem(slot, displayItem);
 
-            if (page == 0) {
-                menu.addMenuClickHandler(slot, (pl, s, itemstack, action) -> {
-                    displayItem(profile, itemstack, 0, true);
-                    return false;
-                });
-            }
+            // The shown stack may carry no Slimefun id, so the click opens the recipe's own stack.
+            ItemStack target = clickTarget;
+            menu.addMenuClickHandler(slot, (pl, s, itemstack, action) -> {
+                displayItem(profile, target, 0, true);
+                return false;
+            });
         } else {
             menu.replaceExistingItem(slot, null);
             menu.addMenuClickHandler(slot, ChestMenuUtils.getEmptyClickHandler());
