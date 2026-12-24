@@ -28,6 +28,7 @@ import io.github.mooy1.infinitylib.machines.MenuBlock;
 import io.github.thebusybiscuit.slimefun5.api.items.LiveLore;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
+import io.github.thebusybiscuit.slimefun5.core.attributes.VirtualItemStorage;
 import io.github.thebusybiscuit.slimefun5.core.attributes.DistinctiveItem;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.libraries.dough.collections.Pair;
@@ -50,7 +51,7 @@ import io.github.thebusybiscuit.slimefun5.libraries.xseries.XMaterial;
  * Thanks to FluffyBear for stuff to learn from
  */
 @ParametersAreNonnullByDefault
-public final class StorageUnit extends MenuBlock implements DistinctiveItem {
+public final class StorageUnit extends MenuBlock implements DistinctiveItem, VirtualItemStorage {
 
     static final NamespacedKey EMPTY_KEY = InfinityExpansion.pdcKey("empty");
     static final NamespacedKey DISPLAY_KEY = InfinityExpansion.pdcKey("display");
@@ -186,6 +187,13 @@ public final class StorageUnit extends MenuBlock implements DistinctiveItem {
     @Nullable
     public StorageCache getCache(Location location) {
         return this.caches.get(location);
+    }
+
+    @Nonnull
+    @Override
+    public Map<ItemStack, Long> getVirtuallyStored(@Nonnull Location location) {
+        StorageCache cache = this.caches.get(location);
+        return cache == null ? Collections.emptyMap() : cache.virtuallyStored();
     }
 
     static void transferToStack(@Nonnull ItemStack source, @Nonnull ItemStack target) {

@@ -10,7 +10,7 @@ description = "InfinityExpansion is a Slimefun addon that adds machines, generat
 apply(from = rootProject.file("addons/addon.gradle"))
 
 dependencies {
-    githubImplementation("Slimefun5:InfinityLib:v1.3.14.7")
+    githubImplementation("Slimefun5:InfinityLib:v1.3.14.10")
 }
 
 tasks {

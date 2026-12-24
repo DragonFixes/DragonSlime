@@ -126,7 +126,7 @@ public final class SingularityConstructor extends AbstractMachineBlock implement
                 Pair<Integer, Recipe> pair = RECIPE_MAP.get(inputID);
                 if (pair != null) {
                     progress = Math.min(this.speed, input.getAmount());
-                    input.setAmount(input.getAmount() - progress);
+                    menu.consumeItem(INPUT_SLOT[0], progress);
                     progressID = pair.getFirstValue();
                     triplet = pair.getSecondValue();
                     takeCharge = true;
@@ -146,7 +146,7 @@ public final class SingularityConstructor extends AbstractMachineBlock implement
                 if (max > 0) {
                     if (triplet.id.equals(inputID)) {
                         progress += max;
-                        input.setAmount(input.getAmount() - max);
+                        menu.consumeItem(INPUT_SLOT[0], max);
                         takeCharge = true;
                     }
                 }

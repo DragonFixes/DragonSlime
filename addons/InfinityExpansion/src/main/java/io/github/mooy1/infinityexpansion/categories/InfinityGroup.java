@@ -40,6 +40,7 @@ import io.github.thebusybiscuit.slimefun5.libraries.dough.collections.Pair;
 import io.github.thebusybiscuit.slimefun5.libraries.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun5.libraries.dough.items.ItemUtils;
 import io.github.thebusybiscuit.slimefun5.utils.ChestMenuUtils;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 
@@ -314,13 +315,15 @@ public final class InfinityGroup extends FlexItemGroup {
 
                 String id = StackUtils.getIdOrType(recipeItem);
 
-                for (ItemStack item : inv.getContents()) {
+                ItemStack[] contents = inv.getContents();
+                for (int inventorySlot = 0; inventorySlot < contents.length; inventorySlot++) {
+                    ItemStack item = contents[inventorySlot];
                     if (item != null && StackUtils.getIdOrType(item).equals(id)) {
                         ItemStack output = item.clone();
                         output.setAmount(1);
 
                         if (menu.fits(output, InfinityWorkbench.INPUT_SLOTS[slot])) {
-                            ItemUtils.consumeItem(item, 1, false);
+                            InventoryCompat.consumeSlot(inv, inventorySlot, 1, false);
                             menu.pushItem(output, InfinityWorkbench.INPUT_SLOTS[slot]);
                             break;
                         }

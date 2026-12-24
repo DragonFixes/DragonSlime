@@ -61,8 +61,24 @@ public final class InfinityExpansion extends AbstractAddon {
         return createKey(key);
     }
 
+    /**
+     * @implNote Says so before {@link #enable()}, which Slimefun 5.3.3 never reaches: InfinityLib itself fails on it. The
+     *           plugin cannot be disabled yet, so newer ones are refused there.
+     */
+    @Override
+    protected void load() {
+        if (!RequiredSlimefun.isPresent()) {
+            RequiredSlimefun.explain(this);
+        }
+    }
+
     @Override
     protected void enable() {
+        if (!RequiredSlimefun.isPresent()) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         Plugin lx = getServer().getPluginManager().getPlugin("LiteXpansion");
         if (lx != null && lx.getConfig().getBoolean("options.nerf-other-addons")) {
             Scheduler.run(() -> log(Level.WARNING,

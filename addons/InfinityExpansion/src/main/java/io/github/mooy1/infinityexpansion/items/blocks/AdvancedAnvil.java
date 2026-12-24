@@ -146,8 +146,8 @@ public final class AdvancedAnvil extends AbstractEnergyCrafter {
         if (anvilUse != null) {
             p.playSound(l, anvilUse, 1, 1);
         }
-        item1.setAmount(item1.getAmount() - 1);
-        item2.setAmount(item2.getAmount() - 1);
+        inv.consumeItem(INPUT_SLOTS[0]);
+        inv.consumeItem(INPUT_SLOTS[1]);
         inv.pushItem(output, OUTPUT_SLOTS);
         removeCharge(l, this.energy);
         update(inv);
