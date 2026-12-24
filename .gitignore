@@ -27,3 +27,6 @@ run/
 
 # Plugin jars collected by the root deploy task
 /deploy/
+
+# Written by tests that load the real language files
+/core/plugins/
