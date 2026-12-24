@@ -1,13 +1,19 @@
 package io.github.thebusybiscuit.slimefun5.core.checks.registry;
 
+import java.io.StringReader;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.PluginDescriptionFile;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockSettings;
+import org.mockito.Mockito;
 
+import io.github.thebusybiscuit.slimefun5.api.SlimefunAddon;
 import io.github.thebusybiscuit.slimefun5.core.checks.CheckContext;
 import io.github.thebusybiscuit.slimefun5.core.checks.CheckStep;
 import io.github.thebusybiscuit.slimefun5.core.checks.Findings;
@@ -96,5 +102,19 @@ class AddonStalenessCheckTest {
 
         Assertions.assertEquals(shortForm, longForm);
         Assertions.assertEquals(shortForm.hashCode(), longForm.hashCode());
+    }
+
+    @Test
+    void aPluginThatOnlySoftDependsOnSlimefunIsNoAddon() throws Exception {
+        Assertions.assertFalse(AddonStalenessCheck.isAddon(plugin("softdepend: [Slimefun]", Mockito.withSettings())));
+        Assertions.assertTrue(AddonStalenessCheck.isAddon(plugin("depend: [Slimefun]", Mockito.withSettings())));
+        Assertions.assertTrue(AddonStalenessCheck.isAddon(plugin("softdepend: [Slimefun]", Mockito.withSettings().extraInterfaces(SlimefunAddon.class))));
+    }
+
+    private static Plugin plugin(String dependency, MockSettings settings) throws Exception {
+        String yaml = "name: Some\nversion: '1'\nmain: some.Main\n" + dependency + "\n";
+        Plugin plugin = Mockito.mock(Plugin.class, settings);
+        Mockito.when(plugin.getDescription()).thenReturn(new PluginDescriptionFile(new StringReader(yaml)));
+        return plugin;
     }
 }

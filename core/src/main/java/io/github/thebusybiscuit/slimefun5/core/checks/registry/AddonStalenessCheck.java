@@ -17,6 +17,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
+import io.github.thebusybiscuit.slimefun5.api.SlimefunAddon;
 import io.github.thebusybiscuit.slimefun5.core.checks.Check;
 import io.github.thebusybiscuit.slimefun5.core.checks.CheckContext;
 import io.github.thebusybiscuit.slimefun5.core.checks.CheckStep;
@@ -111,16 +112,16 @@ public final class AddonStalenessCheck implements Check {
     private static List<AddonInfo> installedAddons() {
         List<AddonInfo> found = new ArrayList<>();
         for (Plugin plugin : Bukkit.getPluginManager().getPlugins()) {
-            if (plugin != Slimefun.instance() && plugin.isEnabled() && dependsOnSlimefun(plugin)) {
+            if (plugin != Slimefun.instance() && plugin.isEnabled() && isAddon(plugin)) {
                 found.add(new AddonInfo(plugin.getName(), readApiKey(plugin)));
             }
         }
         return found;
     }
 
-    private static boolean dependsOnSlimefun(Plugin plugin) {
-        return plugin.getDescription().getDepend().contains("Slimefun")
-            || plugin.getDescription().getSoftDepend().contains("Slimefun");
+    /** A plugin that only soft-depends on Slimefun is an integration unless it registers as an addon. */
+    static boolean isAddon(@Nonnull Plugin plugin) {
+        return plugin instanceof SlimefunAddon || plugin.getDescription().getDepend().contains("Slimefun");
     }
 
     @Nullable
