@@ -1,7 +1,9 @@
 package io.github.thebusybiscuit.slimefun5.core.checks.sandbox;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -16,16 +18,31 @@ public final class ItemTally {
         if (!InventoryClicks.present(item)) {
             return this;
         }
+        return add(item, item.getAmount());
+    }
+
+    /** Adds {@code amount} of {@code kind}, for items held as a number rather than as stacks. */
+    public ItemTally add(ItemStack kind, long amount) {
+        if (amount == 0 || !InventoryClicks.present(kind)) {
+            return this;
+        }
         for (int i = 0; i < kinds.size(); i++) {
-            if (kinds.get(i).isSimilar(item)) {
-                counts.set(i, counts.get(i) + item.getAmount());
+            if (kinds.get(i).isSimilar(kind)) {
+                counts.set(i, counts.get(i) + amount);
                 return this;
             }
         }
-        ItemStack kind = item.clone();
-        kind.setAmount(1);
-        kinds.add(kind);
-        counts.add((long) item.getAmount());
+        ItemStack single = kind.clone();
+        single.setAmount(1);
+        kinds.add(single);
+        counts.add(amount);
+        return this;
+    }
+
+    public ItemTally addAll(Map<ItemStack, Long> amounts) {
+        for (Map.Entry<ItemStack, Long> entry : amounts.entrySet()) {
+            add(entry.getKey(), entry.getValue());
+        }
         return this;
     }
 
@@ -60,7 +77,12 @@ public final class ItemTally {
         return changes;
     }
 
-    private long countOf(ItemStack kind) {
+    /** One stack of each distinct item counted, each of amount 1. */
+    public List<ItemStack> kinds() {
+        return Collections.unmodifiableList(kinds);
+    }
+
+    public long countOf(ItemStack kind) {
         for (int i = 0; i < kinds.size(); i++) {
             if (kinds.get(i).isSimilar(kind)) {
                 return counts.get(i);

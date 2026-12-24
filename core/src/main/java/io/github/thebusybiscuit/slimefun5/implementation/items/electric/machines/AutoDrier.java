@@ -9,6 +9,7 @@ import io.github.thebusybiscuit.slimefun5.api.MinecraftVersion;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import org.bukkit.Material;
 import com.cryptomorin.xseries.XMaterial;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DataValues;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.Tag;
 import org.bukkit.inventory.ItemStack;
 
@@ -32,8 +33,6 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
  */
 public class AutoDrier extends AContainer implements RecipeDisplayItem, NotHopperable {
 
-    private List<ItemStack> recipeList;
-
     @ParametersAreNonnullByDefault
     public AutoDrier(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
         super(itemGroup, item, recipeType, recipe);
@@ -41,7 +40,7 @@ public class AutoDrier extends AContainer implements RecipeDisplayItem, NotHoppe
 
     @Override
     protected void registerDefaultRecipes() {
-        recipeList = new ArrayList<>();
+        List<ItemStack> recipeList = new ArrayList<>();
         recipeList.add(new ItemStack(Material.ROTTEN_FLESH));
         recipeList.add(new ItemStack(Material.LEATHER));
 
@@ -90,12 +89,12 @@ public class AutoDrier extends AContainer implements RecipeDisplayItem, NotHoppe
         }
 
         for (Material sapling : Tag.SAPLINGS.getValues()) {
-            recipeList.add(new ItemStack(sapling));
+            recipeList.add(DataValues.anyVariant(sapling));
             recipeList.add(new ItemStack(Material.STICK, 2));
         }
 
         for (Material leaves : Tag.LEAVES.getValues()) {
-            recipeList.add(new ItemStack(leaves));
+            recipeList.add(DataValues.anyVariant(leaves));
             recipeList.add(new ItemStack(Material.STICK));
         }
 
@@ -108,11 +107,6 @@ public class AutoDrier extends AContainer implements RecipeDisplayItem, NotHoppe
     @Override
     public ItemStack getProgressBar() {
         return new ItemStack(Material.FLINT_AND_STEEL);
-    }
-
-    @Override
-    public List<ItemStack> getDisplayRecipes() {
-        return recipeList;
     }
 
     @Override

@@ -2,11 +2,16 @@ package me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.apache.commons.lang.Validate;
@@ -17,7 +22,7 @@ import org.bukkit.block.Block;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.bakedlibs.dough.inventory.InvUtils;
+import me.mrCookieSlime.Slimefun.api.inventory.InventoryFit;
 import io.github.bakedlibs.dough.items.CustomItemStack;
 import io.github.thebusybiscuit.slimefun5.api.SlimefunAddon;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
@@ -29,11 +34,13 @@ import io.github.thebusybiscuit.slimefun5.core.attributes.EnergyNetComponent;
 import io.github.thebusybiscuit.slimefun5.core.attributes.MachineProcessHolder;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.core.machines.MachineProcessor;
+import io.github.thebusybiscuit.slimefun5.core.machines.VersionItemForms;
 import io.github.thebusybiscuit.slimefun5.core.networks.energy.EnergyNetComponentType;
 import io.github.thebusybiscuit.slimefun5.implementation.handlers.SimpleBlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.implementation.operations.CraftingOperation;
 import io.github.thebusybiscuit.slimefun5.utils.ChestMenuUtils;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 import io.github.thebusybiscuit.slimefun5.utils.itemstack.ItemStackWrapper;
 
 import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
@@ -50,7 +57,11 @@ public abstract class AContainer extends SlimefunItem implements InventoryBlock,
     private static final int[] BORDER_IN = { 9, 10, 11, 12, 18, 21, 27, 28, 29, 30 };
     private static final int[] BORDER_OUT = { 14, 15, 16, 17, 23, 26, 32, 33, 34, 35 };
 
-    protected final List<MachineRecipe> recipes = new ArrayList<>();
+    /**
+     * @implNote Copy-on-write because the async machine ticker iterates it while an addon may still register a recipe
+     *           on the main thread; registering is rare and the per-tick search then iterates without a lock.
+     */
+    protected final List<MachineRecipe> recipes = new CopyOnWriteArrayList<>();
     private final MachineProcessor<CraftingOperation> processor = new MachineProcessor<>(this);
 
     private int energyConsumedPerTick = -1;
@@ -307,8 +318,10 @@ public abstract class AContainer extends SlimefunItem implements InventoryBlock,
     }
 
     public void registerRecipe(MachineRecipe recipe) {
-        recipe.setTicks(recipe.getTicks() / getSpeed());
-        recipes.add(recipe);
+        if (VersionItemForms.resolve(recipe)) {
+            recipe.setTicks(recipe.getTicks() / getSpeed());
+            recipes.add(recipe);
+        }
     }
 
     public void registerRecipe(int seconds, ItemStack[] input, ItemStack[] output) {
@@ -409,44 +422,150 @@ public abstract class AContainer extends SlimefunItem implements InventoryBlock,
     }
 
     protected MachineRecipe findNextRecipe(BlockMenu inv) {
+        Map<Integer, ItemStack> inventory = wrapInputSlots(inv);
+
+        if (inventory.isEmpty()) {
+            return null;
+        }
+
+        RecipeMatch match = preferLargerSharedInput(inventory, firstMatch(inventory));
+
+        if (match == null || !InventoryFit.fitAll(inv.toInventory(), match.recipe.getOutput(), getOutputSlots())) {
+            return null;
+        }
+
+        for (Map.Entry<Integer, Integer> entry : match.consumption.entrySet()) {
+            inv.consumeItem(entry.getKey(), entry.getValue());
+        }
+
+        return match.recipe;
+    }
+
+    private Map<Integer, ItemStack> wrapInputSlots(BlockMenu inv) {
         Map<Integer, ItemStack> inventory = new HashMap<>();
 
         for (int slot : getInputSlots()) {
             ItemStack item = inv.getItemInSlot(slot);
 
-            if (item != null) {
+            if (item != null && !MaterialCompat.isAir(item.getType())) {
                 inventory.put(slot, ItemStackWrapper.wrap(item));
             }
         }
 
-        Map<Integer, Integer> found = new HashMap<>();
+        return inventory;
+    }
 
+    @Nullable
+    private RecipeMatch firstMatch(Map<Integer, ItemStack> inventory) {
         for (MachineRecipe recipe : recipes) {
-            for (ItemStack input : recipe.getInput()) {
-                for (int slot : getInputSlots()) {
-                    if (SlimefunUtils.isItemSimilar(inventory.get(slot), input, true)) {
-                        found.put(slot, input.getAmount());
-                        break;
-                    }
-                }
-            }
+            RecipeMatch match = match(inventory, recipe);
 
-            if (found.size() == recipe.getInput().length) {
-                if (!InvUtils.fitAll(inv.toInventory(), recipe.getOutput(), getOutputSlots())) {
-                    return null;
-                }
-
-                for (Map.Entry<Integer, Integer> entry : found.entrySet()) {
-                    inv.consumeItem(entry.getKey(), entry.getValue());
-                }
-
-                return recipe;
-            } else {
-                found.clear();
+            if (match != null) {
+                return match;
             }
         }
 
         return null;
+    }
+
+    /**
+     * @implNote Moving only to a recipe that shares an input with the current choice keeps registration order
+     *           deciding between recipes without a shared input, which a sorted recipe list cannot do. The visited
+     *           set ends the walk when amounts compare in a cycle across different inputs.
+     */
+    @Nullable
+    private RecipeMatch preferLargerSharedInput(Map<Integer, ItemStack> inventory, @Nullable RecipeMatch match) {
+        if (match == null) {
+            return null;
+        }
+
+        Set<MachineRecipe> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        visited.add(match.recipe);
+        RecipeMatch larger = nextLargerMatch(inventory, match.recipe, visited);
+
+        while (larger != null) {
+            match = larger;
+            visited.add(match.recipe);
+            larger = nextLargerMatch(inventory, match.recipe, visited);
+        }
+
+        return match;
+    }
+
+    @Nullable
+    private RecipeMatch nextLargerMatch(Map<Integer, ItemStack> inventory, MachineRecipe current, Set<MachineRecipe> visited) {
+        for (MachineRecipe recipe : recipes) {
+            if (!visited.contains(recipe) && needsMoreOfASharedInput(recipe, current)) {
+                RecipeMatch match = match(inventory, recipe);
+
+                if (match != null) {
+                    return match;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private boolean needsMoreOfASharedInput(MachineRecipe candidate, MachineRecipe current) {
+        List<ItemStack> currentIngredients = getIngredients(current);
+
+        for (ItemStack candidateInput : getIngredients(candidate)) {
+            for (ItemStack currentInput : currentIngredients) {
+                if (candidateInput.getAmount() > currentInput.getAmount() && SlimefunUtils.isItemSimilar(candidateInput, currentInput, true, false)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The inputs a recipe is compared by when deciding which of two recipes needs more of a shared input.
+     */
+    @Nonnull
+    protected List<ItemStack> getIngredients(@Nonnull MachineRecipe recipe) {
+        return Arrays.asList(recipe.getInput());
+    }
+
+    @Nullable
+    private RecipeMatch match(Map<Integer, ItemStack> inventory, MachineRecipe recipe) {
+        Map<Integer, Integer> consumption = findConsumption(inventory, recipe);
+        return consumption == null ? null : new RecipeMatch(recipe, consumption);
+    }
+
+    /**
+     * How much to take from each input slot to run the recipe, or null when the slots cannot feed it.
+     *
+     * @param inventory
+     *            the occupied input slots and their stacks
+     */
+    @Nullable
+    protected Map<Integer, Integer> findConsumption(@Nonnull Map<Integer, ItemStack> inventory, @Nonnull MachineRecipe recipe) {
+        Map<Integer, Integer> consumption = new HashMap<>();
+
+        for (ItemStack input : recipe.getInput()) {
+            for (int slot : getInputSlots()) {
+                if (SlimefunUtils.isItemSimilar(inventory.get(slot), input, true)) {
+                    consumption.put(slot, input.getAmount());
+                    break;
+                }
+            }
+        }
+
+        return consumption.size() == recipe.getInput().length ? consumption : null;
+    }
+
+    private static final class RecipeMatch {
+
+        private final MachineRecipe recipe;
+        private final Map<Integer, Integer> consumption;
+
+        private RecipeMatch(MachineRecipe recipe, Map<Integer, Integer> consumption) {
+            this.recipe = recipe;
+            this.consumption = consumption;
+        }
     }
 }
 

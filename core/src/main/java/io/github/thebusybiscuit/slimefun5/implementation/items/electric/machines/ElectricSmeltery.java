@@ -2,10 +2,14 @@ package io.github.thebusybiscuit.slimefun5.implementation.items.electric.machine
 
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import org.bukkit.Material;
@@ -20,19 +24,23 @@ import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.core.attributes.NotHopperable;
-import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.core.multiblocks.RecipeInputs;
 import io.github.thebusybiscuit.slimefun5.integrations.Protections;
 import io.github.thebusybiscuit.slimefun5.implementation.items.multiblocks.Smeltery;
 import io.github.thebusybiscuit.slimefun5.utils.ChestMenuUtils;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 
 import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.AContainer;
+import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.MachineRecipe;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
 import me.mrCookieSlime.Slimefun.api.inventory.DirtyChestMenu;
 import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
 
 /**
  * The {@link ElectricSmeltery} is an electric version of the standard {@link Smeltery}.
+ * <p>
+ * It matches each ingredient by its total across the input slots, since cargo stacks equal ingredients into one slot,
+ * and it refuses a recipe needing more distinct ingredients than it has input slots.
  *
  * @author TheBusyBiscuit
  *
@@ -42,6 +50,14 @@ public class ElectricSmeltery extends AContainer implements NotHopperable {
     private static final int[] border = { 4, 5, 6, 7, 8, 13, 31, 40, 41, 42, 43, 44 };
     private static final int[] inputBorder = { 0, 1, 2, 3, 9, 12, 18, 21, 27, 30, 36, 37, 38, 39 };
     private static final int[] outputBorder = { 14, 15, 16, 17, 23, 26, 32, 33, 34, 35 };
+
+    /**
+     * @implNote Filled on a miss, so a recipe an addon added straight to {@link #getMachineRecipes()} is totalled the
+     *           first time it is searched, and weakly keyed, so a removed or replaced recipe drops its entry. An entry
+     *           is redone when an element of the recipe's input array was replaced; the input stacks themselves are
+     *           treated as immutable after registration.
+     */
+    private final Map<MachineRecipe, IngredientTotals> ingredientTotals = Collections.synchronizedMap(new WeakHashMap<>());
 
     @ParametersAreNonnullByDefault
     public ElectricSmeltery(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
@@ -102,6 +118,91 @@ public class ElectricSmeltery extends AContainer implements NotHopperable {
                 }
             }
         };
+    }
+
+    @Override
+    public void registerRecipe(MachineRecipe recipe) {
+        if (fitsInputSlots(recipe)) {
+            super.registerRecipe(recipe);
+        }
+    }
+
+    private boolean fitsInputSlots(@Nonnull MachineRecipe recipe) {
+        return RecipeInputs.totalsOf(recipe.getInput()).size() <= getInputSlots().length;
+    }
+
+    /**
+     * The recipe's inputs merged by similarity, each carrying the total amount the recipe needs of it.
+     */
+    @Override
+    @Nonnull
+    protected List<ItemStack> getIngredients(@Nonnull MachineRecipe recipe) {
+        IngredientTotals totals = ingredientTotals.get(recipe);
+
+        if (totals == null || !totals.isFor(recipe.getInput())) {
+            totals = new IngredientTotals(recipe.getInput());
+            ingredientTotals.put(recipe, totals);
+        }
+
+        return totals.ingredients;
+    }
+
+    private static final class IngredientTotals {
+
+        private final ItemStack[] inputs;
+        private final List<ItemStack> ingredients;
+
+        private IngredientTotals(@Nonnull ItemStack[] inputs) {
+            this.inputs = inputs.clone();
+            this.ingredients = RecipeInputs.totalsOf(inputs);
+        }
+
+        private boolean isFor(@Nonnull ItemStack[] currentInputs) {
+            if (currentInputs.length != inputs.length) {
+                return false;
+            }
+
+            for (int i = 0; i < inputs.length; i++) {
+                if (currentInputs[i] != inputs[i]) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /**
+     * @implNote A slot feeds at most one ingredient, so a stack similar to two ingredients is never taken twice.
+     */
+    @Override
+    @Nullable
+    protected Map<Integer, Integer> findConsumption(@Nonnull Map<Integer, ItemStack> inventory, @Nonnull MachineRecipe recipe) {
+        Map<Integer, Integer> consumption = new HashMap<>();
+
+        for (ItemStack ingredient : getIngredients(recipe)) {
+            if (!takeTotal(inventory, ingredient, consumption)) {
+                return null;
+            }
+        }
+
+        return consumption;
+    }
+
+    private boolean takeTotal(@Nonnull Map<Integer, ItemStack> inventory, @Nonnull ItemStack ingredient, @Nonnull Map<Integer, Integer> consumption) {
+        int missing = ingredient.getAmount();
+
+        for (int slot : getInputSlots()) {
+            ItemStack stack = inventory.get(slot);
+
+            if (missing > 0 && stack != null && !consumption.containsKey(slot) && SlimefunUtils.isItemSimilar(stack, ingredient, true, false)) {
+                int taken = Math.min(missing, stack.getAmount());
+                consumption.put(slot, taken);
+                missing -= taken;
+            }
+        }
+
+        return missing == 0;
     }
 
     @Nonnull

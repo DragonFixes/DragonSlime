@@ -10,8 +10,6 @@ import java.util.logging.Level;
 import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import org.bukkit.Material;
-import com.cryptomorin.xseries.XMaterial;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Skull;
@@ -95,7 +93,7 @@ public class DebugFishListener implements Listener {
             // Fixes #2655 - Delaying the placement to prevent a new event from being fired
             Slimefun.runSync(() -> {
                 Block block = b.getRelative(face);
-                block.setType(XMaterial.PLAYER_HEAD.parseMaterial());
+                VersionedPlayerHead.placeFloorHead(block, BlockFace.SOUTH);
 
                 VersionedPlayerHead.setSkin(block, HeadTexture.MISSING_TEXTURE.getBase64Texture(), true);
                 SoundEffect.DEBUG_FISH_CLICK_SOUND.playFor(p);
@@ -141,9 +139,10 @@ public class DebugFishListener implements Listener {
         if (b.getState() instanceof Skull) {
             p.sendMessage(ChatColors.color("&dSkull: " + greenCheckmark));
 
-            // Check if the skull is a wall skull, and if so use Directional instead of Rotatable.
-            if (b.getType() == XMaterial.PLAYER_WALL_HEAD.parseMaterial()) {
-                p.sendMessage(ChatColors.color("  &dFacing: &e" + BlockDataCompat.get(BlockDataCompat.getBlockData(b), "getFacing")));
+            BlockFace wallHeadFacing = BlockDataCompat.getWallHeadFacing(b);
+
+            if (wallHeadFacing != null) {
+                p.sendMessage(ChatColors.color("  &dFacing: &e" + wallHeadFacing));
             } else {
                 p.sendMessage(ChatColors.color("  &dRotation: &e" + BlockDataCompat.get(BlockDataCompat.getBlockData(b), "getRotation")));
             }

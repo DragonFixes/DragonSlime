@@ -15,9 +15,12 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import org.bukkit.Material;
 import com.cryptomorin.xseries.XMaterial;
+import org.bukkit.Material;
+import org.bukkit.SkullType;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.Skull;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -27,6 +30,9 @@ import org.bukkit.profile.PlayerTextures;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+
+import io.github.thebusybiscuit.slimefun5.api.MinecraftVersion;
+import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 
 /**
@@ -37,6 +43,8 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 public final class VersionedPlayerHead {
 
     private static final String PROFILE_NAME = "CS-CoreLib";
+
+    private static final byte LEGACY_FLOOR_SKULL_DATA = 1;
 
     private VersionedPlayerHead() {}
 
@@ -124,9 +132,80 @@ public final class VersionedPlayerHead {
         }
     }
 
+    /**
+     * Whether {@code block} is a head standing on the floor.
+     *
+     * @implNote Below 1.13 a floor head and a wall head are both {@code SKULL}, told apart by the data value.
+     */
+    public static boolean isFloorHead(@Nonnull Block block) {
+        if (!hasLegacyHeads()) {
+            return block.getType() == XMaterial.PLAYER_HEAD.parseMaterial();
+        }
+
+        return MaterialCompat.isPlacedHead(block.getType()) && BlockDataCompat.legacyFacing(block.getData()) == BlockFace.UP;
+    }
+
+    /**
+     * Places a player head standing on the floor at {@code block}, turned to {@code rotation}.
+     *
+     * @param rotation
+     *            The rotation in the sense of 1.13's {@code Rotatable#setRotation}
+     *
+     * @implNote Below 1.13 {@code XMaterial.PLAYER_HEAD} is the item {@code SKULL_ITEM}, which is no block; the
+     *           placed head is {@code SKULL}, and {@link #rotateFloorHead(Block, BlockFace)} stands it on the floor.
+     */
+    public static void placeFloorHead(@Nonnull Block block, @Nonnull BlockFace rotation) {
+        if (hasLegacyHeads()) {
+            block.setType(Material.getMaterial("SKULL"));
+        }
+
+        rotateFloorHead(block, rotation);
+    }
+
+    /**
+     * Turns the player head at {@code block} to {@code rotation}, standing it on the floor if it hangs on a wall, as
+     * 1.13's block data does, and keeping its texture.
+     *
+     * @param rotation
+     *            The rotation in the sense of 1.13's {@code Rotatable#setRotation}
+     *
+     * @implNote Below 1.13 a skull's data value says floor (1) or wall (2 to 5), and the tile entity's rotation only
+     *           shows on the floor; setting the data value through the state keeps the tile entity.
+     */
+    public static void rotateFloorHead(@Nonnull Block block, @Nonnull BlockFace rotation) {
+        if (!hasLegacyHeads()) {
+            Object data = BlockDataCompat.createBlockData(XMaterial.PLAYER_HEAD.parseMaterial(), headData -> BlockDataCompat.set(headData, "setRotation", rotation));
+            BlockDataCompat.setBlockData(block, data);
+            return;
+        }
+
+        BlockState state = block.getState();
+
+        if (state instanceof Skull) {
+            Skull skull = (Skull) state;
+            skull.setSkullType(SkullType.PLAYER);
+            skull.setRotation(legacySkullRotation(rotation));
+            skull.setRawData(LEGACY_FLOOR_SKULL_DATA);
+            skull.update(true, false);
+        }
+    }
+
+    private static boolean hasLegacyHeads() {
+        return Slimefun.instance() != null && Slimefun.getMinecraftVersion().isBefore(MinecraftVersion.MINECRAFT_1_13);
+    }
+
+    /**
+     * @implNote Both versions store the same rotation 0 to 15 in the skull's tile entity and place it by the same
+     *           yaw formula, but 1.8.8's {@code CraftSkull} reads rotation 0 as NORTH where 1.13's
+     *           {@code CraftRotatable} reads it as SOUTH, so the same rotation is the opposite face below 1.13.
+     */
+    @Nonnull
+    static BlockFace legacySkullRotation(@Nonnull BlockFace rotation) {
+        return rotation.getOppositeFace();
+    }
+
     public static void setSkin(@Nonnull Block block, @Nonnull String base64, boolean sendBlockUpdate) {
-        Material material = block.getType();
-        if (material != XMaterial.PLAYER_HEAD.parseMaterial() && material != XMaterial.PLAYER_WALL_HEAD.parseMaterial()) {
+        if (!MaterialCompat.isPlacedHead(block.getType())) {
             return;
         }
 
@@ -148,8 +227,7 @@ public final class VersionedPlayerHead {
     }
 
     public static void setSkinFromHash(@Nonnull Block block, @Nonnull UUID uuid, @Nonnull String hashCode, boolean sendBlockUpdate) {
-        Material material = block.getType();
-        if (material != XMaterial.PLAYER_HEAD.parseMaterial() && material != XMaterial.PLAYER_WALL_HEAD.parseMaterial()) {
+        if (!MaterialCompat.isPlacedHead(block.getType())) {
             return;
         }
 

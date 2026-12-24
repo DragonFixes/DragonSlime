@@ -281,6 +281,9 @@ public class Slimefun extends JavaPlugin implements SlimefunAddon {
         io.github.thebusybiscuit.slimefun5.core.checks.registry.RegistryChecks.registerInto(checkRegistry);
         checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.MenuTitleCheck());
         checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.MenuClickCheck());
+        checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.OutputSlotCheck());
+        checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.MachineClockCheck());
+        checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.RecipeCraftCheck());
         checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.HiddenLoreCheck());
         checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.VanillaContainerCheck());
         checkRegistry.register(new io.github.thebusybiscuit.slimefun5.core.checks.scenarios.ItemPacketCheck());
@@ -311,6 +314,7 @@ public class Slimefun extends JavaPlugin implements SlimefunAddon {
         // TODO: What do we do if tests want to use another storage backend (e.g. testing new feature on legacy + sql)?
         // Do we have a way to override this?
         playerStorage = new LegacyStorage();
+        multiBlockOwnership = new MultiBlockOwnership(this);
 
         // Unit tests always use flat-file storage regardless of config (the H2-default inversion
         // must not create a DB during tests).
@@ -647,11 +651,7 @@ public class Slimefun extends JavaPlugin implements SlimefunAddon {
         profiler.kill();
 
         // Save all Player Profiles that are still in memory
-        PlayerProfile.iterator().forEachRemaining(profile -> {
-            if (profile.isDirty()) {
-                profile.save();
-            }
-        });
+        PlayerProfile.iterator().forEachRemaining(PlayerProfile::saveChanges);
 
         // Save all registered Worlds
         for (Map.Entry<String, BlockStorage> entry : getRegistry().getWorlds().entrySet()) {

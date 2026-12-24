@@ -5,6 +5,7 @@ import io.github.thebusybiscuit.slimefun5.utils.compatibility.WorldCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.BlockDataCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.ParticleCompat;
 
+import java.util.Collection;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -28,12 +29,14 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.bakedlibs.dough.blocks.BlockPosition;
-import io.github.bakedlibs.dough.inventory.InvUtils;
+import me.mrCookieSlime.Slimefun.api.inventory.InventoryFit;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import io.github.bakedlibs.dough.protection.Interaction;
 import io.github.bakedlibs.dough.scheduling.TaskQueue;
 import io.github.thebusybiscuit.slimefun5.core.services.sounds.SoundEffect;
+import io.github.thebusybiscuit.slimefun5.api.items.ItemSpawnReason;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
+import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 import io.github.thebusybiscuit.slimefun5.integrations.Protections;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.VersionedParticle;
 import io.papermc.lib.PaperLib;
@@ -279,8 +282,11 @@ class MiningTask implements Runnable {
                 if (state instanceof Chest) {
                     Chest chestState = (Chest) state;                    Inventory inv = chestState.getBlockInventory();
 
-                    if (InvUtils.fits(inv, item)) {
-                        inv.addItem(item);
+                    if (InventoryFit.fits(inv, item)) {
+                        if (!addOrDrop(inv, item)) {
+                            stop(MinerStoppingReason.CHEST_FULL);
+                        }
+
                         return true;
                     } else {
                         stop(MinerStoppingReason.CHEST_FULL);
@@ -328,7 +334,7 @@ class MiningTask implements Runnable {
                     InventoryCompat.consumeSlot(inv, i, 1, false);
 
                     if (miner instanceof AdvancedIndustrialMiner) {
-                        inv.addItem(new ItemStack(Material.BUCKET));
+                        addOrDrop(inv, new ItemStack(Material.BUCKET));
                     }
 
                     return fuelType.getTicks();
@@ -337,6 +343,17 @@ class MiningTask implements Runnable {
         }
 
         return 0;
+    }
+
+    /** Whether the inventory took the whole item, the rest of which is on the ground otherwise. */
+    private boolean addOrDrop(Inventory inv, ItemStack item) {
+        Collection<ItemStack> refused = InventoryCompat.addItem(inv, item).values();
+
+        for (ItemStack rest : refused) {
+            SlimefunUtils.spawnItem(chest.getLocation(), rest, ItemSpawnReason.MULTIBLOCK_MACHINE_OVERFLOW, true);
+        }
+
+        return refused.isEmpty();
     }
 
     private void setPistonState(@Nonnull Block block, boolean extended) {
@@ -357,11 +374,9 @@ class MiningTask implements Runnable {
 
                 // Check if the above block is valid
                 if (above.isEmpty() || above.getType() == XMaterial.PISTON_HEAD.parseMaterial()) {
-                    Object piston = BlockDataCompat.getBlockData(block);
-
                     // Check if the piston is actually facing upwards
-                    if (BlockDataCompat.get(piston, "getFacing") == BlockFace.UP) {
-                        setExtended(block, piston, extended);
+                    if (BlockDataCompat.getPistonFacing(block) == BlockFace.UP) {
+                        setExtended(block, extended);
                     } else {
                         // The pistons must be facing upwards
                         stop(MinerStoppingReason.PISTON_WRONG_DIRECTION);
@@ -380,16 +395,12 @@ class MiningTask implements Runnable {
         }
     }
 
-    private void setExtended(@Nonnull Block block, @Nonnull Object piston, boolean extended) {
-        BlockDataCompat.set(piston, "setExtended", extended);
-        BlockDataCompat.setBlockData(block, piston, false);
+    private void setExtended(@Nonnull Block block, boolean extended) {
+        BlockDataCompat.setPistonExtended(block, extended);
 
         // Updating the Piston Head
         if (extended) {
-            Object head = BlockDataCompat.createBlockData(XMaterial.PISTON_HEAD.parseMaterial());
-            BlockDataCompat.set(head, "setFacing", BlockFace.UP);
-
-            BlockDataCompat.setBlockData(block.getRelative(BlockFace.UP), head, false);
+            BlockDataCompat.placePistonHead(block.getRelative(BlockFace.UP), BlockFace.UP);
         } else {
             block.getRelative(BlockFace.UP).setType(Material.AIR);
         }

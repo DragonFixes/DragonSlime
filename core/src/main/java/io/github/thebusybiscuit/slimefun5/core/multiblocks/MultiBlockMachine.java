@@ -2,6 +2,8 @@ package io.github.thebusybiscuit.slimefun5.core.multiblocks;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,7 +29,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
-import io.github.bakedlibs.dough.inventory.InvUtils;
+import me.mrCookieSlime.Slimefun.api.inventory.InventoryFit;
 import io.github.bakedlibs.dough.protection.Interaction;
 import io.github.thebusybiscuit.slimefun5.api.SlimefunAddon;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
@@ -41,11 +43,13 @@ import io.github.thebusybiscuit.slimefun5.core.attributes.NotPlaceable;
 import io.github.thebusybiscuit.slimefun5.core.attributes.RecipeDisplayItem;
 import io.github.thebusybiscuit.slimefun5.core.handlers.ItemUseHandler;
 import io.github.thebusybiscuit.slimefun5.core.handlers.MultiBlockInteractionHandler;
+import io.github.thebusybiscuit.slimefun5.core.machines.VersionItemForms;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.integrations.Protections;
 import io.github.thebusybiscuit.slimefun5.implementation.items.blocks.OutputChest;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.BlockDataCompat;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.SoundCategory;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.SoundCompat;
 import io.papermc.lib.PaperLib;
@@ -98,11 +102,22 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
         return multiblock;
     }
 
+    /**
+     * Registers a recipe in the form it takes on the running version, or not at all when it cannot run there.
+     *
+     * @implNote The input is copied: it is usually the recipe array of the {@link SlimefunItem} being crafted,
+     *           which {@link VersionItemForms} must not rewrite.
+     */
     public void addRecipe(ItemStack[] input, ItemStack output) {
         Validate.notNull(output, "Recipes must have an Output!");
 
-        recipes.add(input);
-        recipes.add(new ItemStack[] { output });
+        ItemStack[] versionInput = input.clone();
+        ItemStack[] versionOutput = { output };
+
+        if (VersionItemForms.resolve(versionInput, versionOutput)) {
+            recipes.add(versionInput);
+            recipes.add(versionOutput);
+        }
     }
 
     @Override
@@ -145,21 +160,30 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
 
         Preconditions.checkArgument(displayRecipes.size() % 2 == 0, "This MultiBlockMachine's display recipes were illegally modified!");
 
+        List<ItemStack> versionDisplayRecipes = new ArrayList<>(displayRecipes.size());
+
         for (int i = 0; i < displayRecipes.size(); i += 2) {
-            ItemStack inputStack = displayRecipes.get(i);
-            ItemStack outputStack = null;
-            if (displayRecipes.size() >= i + 2) {
-                outputStack = displayRecipes.get(i + 1);
+            ItemStack[] input = { displayRecipes.get(i) };
+            ItemStack[] output = { displayRecipes.get(i + 1) };
+
+            if (!VersionItemForms.resolve(input, output)) {
+                continue;
             }
 
-            SlimefunItem inputItem = SlimefunItem.getByItem(inputStack);
-            SlimefunItem outputItem = SlimefunItem.getByItem(outputStack);
+            versionDisplayRecipes.add(input[0]);
+            versionDisplayRecipes.add(output[0]);
+
+            SlimefunItem inputItem = SlimefunItem.getByItem(input[0]);
+            SlimefunItem outputItem = SlimefunItem.getByItem(output[0]);
             // If the input/output is not a Slimefun item or it's not disabled then it's valid.
             if ((inputItem == null || !inputItem.isDisabled()) && (outputItem == null || !outputItem.isDisabled())) {
-                recipes.add(new ItemStack[] { inputStack });
-                recipes.add(new ItemStack[] { outputStack });
+                recipes.add(input);
+                recipes.add(output);
             }
         }
+
+        displayRecipes.clear();
+        displayRecipes.addAll(versionDisplayRecipes);
     }
 
     protected @Nonnull MultiBlockInteractionHandler getInteractionHandler() {
@@ -233,7 +257,7 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
          * It's functionally the same as the old fit check for the dispenser,
          * only refactored.
          */
-        if (!outputChest.isPresent() && InvUtils.fits(placeCheckerInv, product)) {
+        if (!outputChest.isPresent() && InventoryFit.fitAll(placeCheckerInv, InventoryCompat.stacksOf(product))) {
             return dispInv;
         } else {
             return outputChest.orElse(null);
@@ -241,29 +265,30 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
     }
 
     /**
-     * This method handles an output {@link ItemStack} from the {@link MultiBlockMachine} which has a crafting delay
+     * Hands out the output of a {@link MultiBlockMachine}: into an {@link OutputChest}, else into the dispenser, and
+     * onto the ground where neither has room.
+     *
+     * @implNote The dispenser is looked up now: it may have been broken while the machine was crafting, and an
+     *           inventory held since then would swallow the output.
      *
      * @param outputItem
      *            A crafted {@link ItemStack} from {@link MultiBlockMachine}
      * @param block
-     *            Main {@link Block} of our {@link Container} from {@link MultiBlockMachine}
-     * @param blockInv
-     *            The {@link Inventory} of our {@link Container}
-     *
+     *            The {@link Block} the machine's {@link Dispenser} stands at
      */
     @ParametersAreNonnullByDefault
-    protected void handleCraftedItem(ItemStack outputItem, Block block, Inventory blockInv) {
-        Inventory outputInv = findOutputInventory(outputItem, block, blockInv);
+    protected void handleCraftedItem(ItemStack outputItem, Block block) {
+        BlockState state = PaperLib.getBlockState(block, false).getState();
+        Inventory dispenser = state instanceof Dispenser ? ((Dispenser) state).getInventory() : null;
+        deposit(outputItem, OutputChest.findOutputChestFor(block, outputItem).orElse(dispenser), block);
+    }
 
-        if (outputInv != null) {
-            outputInv.addItem(outputItem);
-        } else {
-            ItemStack rest = blockInv.addItem(outputItem).get(0);
+    /** Puts {@code item} into {@code target}, or onto the ground at {@code block} what finds no room there. */
+    protected void deposit(@Nonnull ItemStack item, @Nullable Inventory target, @Nonnull Block block) {
+        Collection<ItemStack> homeless = target == null ? Collections.singletonList(item) : InventoryCompat.addItem(target, item).values();
 
-            // fallback: drop item
-            if (rest != null) {
-                SlimefunUtils.spawnItem(block.getLocation(), rest, ItemSpawnReason.MULTIBLOCK_MACHINE_OVERFLOW, true);
-            }
+        for (ItemStack rest : homeless) {
+            SlimefunUtils.spawnItem(block.getLocation(), rest, ItemSpawnReason.MULTIBLOCK_MACHINE_OVERFLOW, true);
         }
     }
 
@@ -300,7 +325,7 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
         Inventory inv = ((Dispenser) state).getInventory();
 
         for (ItemStack[] input : RecipeType.getRecipeInputList(this)) {
-            if (!dispenserContainsAll(inv, input)) {
+            if (!RecipeInputs.isHeldBy(inv, input)) {
                 continue;
             }
 
@@ -317,11 +342,7 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
                 return false;
             }
 
-            for (ItemStack removing : input) {
-                if (removing != null) {
-                    InvUtils.removeItem(inv, removing.getAmount(), true, stack -> SlimefunUtils.isItemSimilar(stack, removing, true));
-                }
-            }
+            RecipeInputs.take(inv, input);
 
             depositAutoCraftOutput(dispenser, output);
             SoundCompat.playAt(dispenser.getLocation(), "BLOCK_DISPENSER_DISPENSE", SoundCategory.BLOCKS, 0.5F, 1F);
@@ -332,46 +353,6 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
     }
 
     /**
-     * Whether the dispenser holds every non-null ingredient of the recipe in sufficient quantity. Works on a
-     * deducting copy of the contents so an ingredient that appears twice in one recipe needs twice the count.
-     */
-    private boolean dispenserContainsAll(@Nonnull Inventory inv, @Nonnull ItemStack[] recipe) {
-        List<ItemStack> pool = new ArrayList<>();
-
-        for (ItemStack content : inv.getContents()) {
-            if (content != null && content.getType() != Material.AIR) {
-                pool.add(content.clone());
-            }
-        }
-
-        for (ItemStack expected : recipe) {
-            if (expected == null) {
-                continue;
-            }
-
-            int needed = expected.getAmount();
-
-            for (ItemStack available : pool) {
-                if (needed <= 0) {
-                    break;
-                }
-
-                if (available.getAmount() > 0 && SlimefunUtils.isItemSimilar(available, expected, true)) {
-                    int taken = Math.min(needed, available.getAmount());
-                    available.setAmount(available.getAmount() - taken);
-                    needed -= taken;
-                }
-            }
-
-            if (needed > 0) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
      * Deposits an auto-craft output: into an adjacent {@link OutputChest} if one can hold it, otherwise
      * ejected out of the dispenser's front - never back into the dispenser, which would clog the inputs.
      */
@@ -379,7 +360,7 @@ public abstract class MultiBlockMachine extends SlimefunItem implements NotPlace
         Optional<Inventory> chest = OutputChest.findOutputChestFor(dispenser, output);
 
         if (chest.isPresent()) {
-            chest.get().addItem(output);
+            deposit(output, chest.get(), dispenser);
         } else {
             BlockFace facing = getDispenserFacing(dispenser);
             Location location = dispenser.getLocation().add(

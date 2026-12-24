@@ -1,6 +1,7 @@
 package io.github.thebusybiscuit.slimefun5.implementation.guide;
 
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DataValues;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.HandCompat;
 
 import java.util.ArrayList;
@@ -1195,7 +1196,10 @@ public class SurvivalSlimefunGuide implements SlimefunGuideImplementation {
         SlimefunItem sfItem = SlimefunItem.getByItem(item);
 
         if (sfItem != null) {
-            displayItem(profile, sfItem, addToHistory);
+            if (!sfItem.isHidden()) {
+                displayItem(profile, sfItem, addToHistory);
+            }
+
             return;
         }
 
@@ -1648,7 +1652,7 @@ public class SurvivalSlimefunGuide implements SlimefunGuideImplementation {
              * but we wanna make sure no stupid addon creator sneaked some nulls in here
              */
             if (displayItem != null) {
-                displayItem = displayItem.clone();
+                displayItem = DataValues.shown(displayItem.clone());
 
                 // Re-localize Slimefun items into the viewing player's language (vanilla items
                 // are already shown in the client's locale by Minecraft). Only the name is

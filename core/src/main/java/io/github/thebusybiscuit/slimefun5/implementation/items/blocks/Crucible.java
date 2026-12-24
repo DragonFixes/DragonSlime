@@ -1,5 +1,6 @@
 package io.github.thebusybiscuit.slimefun5.implementation.items.blocks;
 
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DataValues;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.BlockDataCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 
@@ -29,6 +30,7 @@ import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.core.attributes.RecipeDisplayItem;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockUseHandler;
+import io.github.thebusybiscuit.slimefun5.core.machines.VersionItemForms;
 import io.github.thebusybiscuit.slimefun5.core.services.sounds.SoundEffect;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.integrations.Protections;
@@ -57,7 +59,7 @@ public class Crucible extends SimpleSlimefunItem<BlockUseHandler> implements Rec
     public Crucible(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
         super(itemGroup, item, recipeType, recipe);
 
-        recipes = getMachineRecipes();
+        recipes = VersionItemForms.resolvePairs(getMachineRecipes());
         addItemSetting(allowWaterInNether);
     }
 
@@ -86,12 +88,12 @@ public class Crucible extends SimpleSlimefunItem<BlockUseHandler> implements Rec
         items.add(new ItemStack(Material.LAVA_BUCKET));
 
         for (Material leave : Tag.LEAVES.getValues()) {
-            items.add(new ItemStack(leave, 16));
+            items.add(DataValues.anyVariant(leave, 16));
             items.add(new ItemStack(Material.WATER_BUCKET));
         }
 
         for (Material sapling : SlimefunTag.TERRACOTTA.getValues()) {
-            items.add(new ItemStack(sapling, 12));
+            items.add(DataValues.anyVariant(sapling, 12));
             items.add(new ItemStack(Material.LAVA_BUCKET));
         }
 

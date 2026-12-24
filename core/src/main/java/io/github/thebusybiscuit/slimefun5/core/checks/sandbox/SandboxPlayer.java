@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -20,18 +21,27 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.Recipe;
 import org.bukkit.metadata.MetadataValue;
 import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.Plugin;
+
+import net.md_5.bungee.api.ChatMessageType;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TextComponent;
 
 /**
  * A player who is online without a client: a name, a client locale, an op flag, a real inventory, a cursor
@@ -53,6 +63,7 @@ public final class SandboxPlayer {
     private final PlayerInventory inventory;
     private final EntityEquipment equipment;
     private final InventoryView craftingView;
+    private final Player.Spigot spigot = new ComponentMessages();
     private InventoryView openView;
     private ItemStack cursor;
     private GameMode gameMode = GameMode.SURVIVAL;
@@ -109,10 +120,14 @@ public final class SandboxPlayer {
     }
 
     private InventoryView open(Inventory top) {
+        return open(top, top.getType(), InventoryTitles.of(top));
+    }
+
+    private InventoryView open(Inventory top, InventoryType type, String title) {
         if (hasWindowOpen()) {
             close();
         }
-        InventoryView view = SandboxInventoryView.create(this, top, top.getType(), InventoryTitles.of(top));
+        InventoryView view = SandboxInventoryView.create(this, top, type, title);
         InventoryOpenEvent event = new InventoryOpenEvent(view);
         Sandbox.deliver(event);
         if (event.isCancelled()) {
@@ -192,6 +207,81 @@ public final class SandboxPlayer {
         return true;
     }
 
+    /**
+     * Right-clicks {@code target} on its {@code face} with whatever is in the main hand, and returns the event
+     * after every listener has seen it.
+     *
+     * @implNote The five-argument constructor exists on 1.8.8 and on every later version, where it means the
+     *           main hand, which is what {@code MultiBlockListener} requires.
+     */
+    @Nonnull
+    public PlayerInteractEvent rightClick(@Nonnull Block target, @Nonnull BlockFace face) {
+        ItemStack held = inventory.getItemInHand();
+        ItemStack item = held == null || held.getType() == Material.AIR ? null : held;
+        PlayerInteractEvent event = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, item, target, face);
+        Sandbox.deliver(event);
+        return event;
+    }
+
+    /**
+     * Lays {@code matrix} out on a crafting table with {@code recipe}'s result, lets every listener prepare the
+     * craft, and returns the result they left, or {@code null} when they cleared it or refused to open the table.
+     *
+     * @implNote The server's own matching is replaced by the recipe the caller found, because a facade has no
+     *           recipe matcher.
+     */
+    @Nullable
+    public ItemStack prepareCraft(@Nonnull ItemStack[] matrix, @Nonnull Recipe recipe) {
+        CraftingInventory table = SandboxCraftingInventory.create(player, recipe, world.gaps());
+        table.setMatrix(matrix);
+        table.setResult(recipe.getResult());
+        InventoryView view = open(table, InventoryType.WORKBENCH, "Crafting");
+        if (view == null) {
+            return null;
+        }
+        try {
+            Sandbox.deliver(new PrepareItemCraftEvent(table, view, false));
+            return table.getResult();
+        } finally {
+            close();
+        }
+    }
+
+    /**
+     * Keeps the component messages a player is sent, as legacy text beside its plain ones.
+     *
+     * @implNote The overloads naming {@code ChatMessageType} carry no {@code @Override} because core compiles
+     *           against an API without them; on the versions that declare them they override all the same.
+     */
+    private final class ComponentMessages extends Player.Spigot {
+
+        @Override
+        public void sendMessage(BaseComponent component) {
+            messages.add(TextComponent.toLegacyText(component));
+        }
+
+        @Override
+        public void sendMessage(BaseComponent... components) {
+            messages.add(TextComponent.toLegacyText(components));
+        }
+
+        public void sendMessage(ChatMessageType position, BaseComponent component) {
+            sendMessage(component);
+        }
+
+        public void sendMessage(ChatMessageType position, BaseComponent... components) {
+            sendMessage(components);
+        }
+
+        public void sendMessage(ChatMessageType position, UUID sender, BaseComponent component) {
+            sendMessage(component);
+        }
+
+        public void sendMessage(ChatMessageType position, UUID sender, BaseComponent... components) {
+            sendMessage(components);
+        }
+    }
+
     final class Backing {
 
         String getName() {
@@ -204,6 +294,11 @@ public final class SandboxPlayer {
 
         String getPlayerListName() {
             return name;
+        }
+
+        /** A player has no custom name unless a plugin gives one; nothing gives a sandbox player one. */
+        String getCustomName() {
+            return null;
         }
 
         UUID getUniqueId() {
@@ -274,6 +369,10 @@ public final class SandboxPlayer {
 
         void sendRawMessage(String message) {
             messages.add(message);
+        }
+
+        Player.Spigot spigot() {
+            return spigot;
         }
 
         World getWorld() {

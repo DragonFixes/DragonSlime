@@ -10,12 +10,13 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -24,6 +25,9 @@ import org.bukkit.inventory.ItemStack;
 
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.core.checks.LiveChecks;
+import io.github.thebusybiscuit.slimefun5.core.machines.UncraftableItems;
+import io.github.thebusybiscuit.slimefun5.core.multiblocks.MultiBlockMachine;
+import io.github.thebusybiscuit.slimefun5.core.multiblocks.RecipeInputs;
 import io.github.thebusybiscuit.slimefun5.core.guide.categories.ItemTypeClassifier;
 
 import com.google.gson.JsonElement;
@@ -98,15 +102,15 @@ public final class PostSetup {
     }
 
     /**
-     * Reports, per addon, how many of its items land in Misc because nothing said where they belong.
+     * Reports, per addon, which of its items land in Misc because nothing said where they belong.
      *
-     * @implNote Summarised per addon rather than logged per item: a large addon would otherwise print
-     *           hundreds of lines. Items are still shown in the guide either way, so this is advice, not
-     *           an error. An addon fixes it with {@code SlimefunItem#setGuideType} or by giving its item
+     * @implNote One line per addon that names its items, rather than a line per item: a large addon would
+     *           otherwise print hundreds of lines. Items are still shown in the guide either way, so this is
+     *           advice, not an error. An addon fixes it with {@code SlimefunItem#setGuideType} or by giving its item
      *           group a category; the classifier already handles the obvious cases (armor, machines).
      */
     private static void lintUncategorizedItems() {
-        Map<String, Integer> uncategorized = new java.util.TreeMap<>();
+        Map<String, List<String>> uncategorized = new java.util.TreeMap<>();
 
         for (SlimefunItem item : Slimefun.getRegistry().getEnabledSlimefunItems()) {
             try {
@@ -115,17 +119,18 @@ public final class PostSetup {
                 }
 
                 if (ItemTypeClassifier.classify(item) == null) {
-                    uncategorized.merge(item.getAddon().getName(), 1, Integer::sum);
+                    uncategorized.computeIfAbsent(item.getAddon().getName(), name -> new ArrayList<>()).add(item.getId());
                 }
             } catch (Exception | LinkageError ignored) {
                 // A broken item must not stop the boot lint.
             }
         }
 
-        for (Map.Entry<String, Integer> entry : uncategorized.entrySet()) {
+        for (Map.Entry<String, List<String>> entry : uncategorized.entrySet()) {
+            List<String> ids = entry.getValue();
             Slimefun.logger().log(Level.WARNING,
-                "[Guide] {0} of {1}''s items have no guide category and fall back to Misc. Set one with SlimefunItem#setGuideType or on their item group.",
-                new Object[] { entry.getValue(), entry.getKey() });
+                "[Guide] {0} of {1}''s items have no guide category and fall back to Misc: {2}. Set one with SlimefunItem#setGuideType or on their item group.",
+                new Object[] { ids.size(), entry.getKey(), String.join(", ", ids) });
         }
     }
 
@@ -148,6 +153,15 @@ public final class PostSetup {
         }
 
         Slimefun.getWikiText().attributeLegacyTopics();
+    }
+
+    private static void hideUncraftableItems() {
+        Set<SlimefunItem> hidden = UncraftableItems.hideFromGuide(Slimefun.getRegistry().getEnabledSlimefunItems());
+
+        if (!hidden.isEmpty()) {
+            Slimefun.logger().log(Level.INFO, "Hid {0} items from the guide whose recipe cannot run on this version: {1}",
+                new Object[] { hidden.size(), hidden.stream().map(SlimefunItem::getId).collect(Collectors.joining(", ")) });
+        }
     }
 
     /** The checks are a diagnostic, so nothing they do may stop the rest of start-up. */
@@ -177,6 +191,7 @@ public final class PostSetup {
             }
         }
 
+        hideUncraftableItems();
         Bukkit.getPluginManager().callEvent(new SlimefunItemRegistryFinalizedEvent());
         startChecks();
 
@@ -257,50 +272,25 @@ public final class PostSetup {
     }
 
     private static void loadOreGrinderRecipes() {
-        List<ItemStack[]> grinderRecipes = new ArrayList<>();
+        registerForOreGrinder((GrindStone) SlimefunItems.GRIND_STONE.getItem());
+        registerForOreGrinder((OreCrusher) SlimefunItems.ORE_CRUSHER.getItem());
+    }
 
-        GrindStone grinder = (GrindStone) SlimefunItems.GRIND_STONE.getItem();
-        if (grinder != null) {
-            ItemStack[] input = null;
+    private static void registerForOreGrinder(@Nullable MultiBlockMachine machine) {
+        if (machine == null) {
+            return;
+        }
 
-            for (ItemStack[] recipe : grinder.getRecipes()) {
-                if (input == null) {
-                    input = recipe;
-                } else {
-                    if (input[0] != null && recipe[0] != null) {
-                        grinderRecipes.add(new ItemStack[] { input[0], recipe[0] });
-                    }
+        List<ItemStack[]> recipes = new ArrayList<>(machine.getRecipes());
 
-                    input = null;
-                }
+        for (int i = 0; i + 1 < recipes.size(); i += 2) {
+            ItemStack[] input = recipes.get(i);
+            ItemStack[] output = recipes.get(i + 1);
+
+            if (input[0] != null && output[0] != null) {
+                registerMachineRecipe("ELECTRIC_ORE_GRINDER", 4, RecipeInputs.totalsOf(input).toArray(new ItemStack[0]), new ItemStack[] { output[0] });
             }
         }
-
-        OreCrusher crusher = (OreCrusher) SlimefunItems.ORE_CRUSHER.getItem();
-        if (crusher != null) {
-            ItemStack[] input = null;
-
-            for (ItemStack[] recipe : crusher.getRecipes()) {
-                if (input == null) {
-                    input = recipe;
-                } else {
-                    if (input[0] != null && recipe[0] != null) {
-                        grinderRecipes.add(new ItemStack[] { input[0], recipe[0] });
-                    }
-
-                    input = null;
-                }
-            }
-        }
-
-        // Favour 8 Cobblestone -> 1 Sand Recipe over 1 Cobblestone -> 1 Gravel Recipe
-        Stream<ItemStack[]> stream = grinderRecipes.stream();
-
-        if (!Slimefun.getCfg().getBoolean("options.legacy-ore-grinder")) {
-            stream = stream.sorted((a, b) -> Integer.compare(b[0].getAmount(), a[0].getAmount()));
-        }
-
-        stream.forEach(recipe -> registerMachineRecipe("ELECTRIC_ORE_GRINDER", 4, new ItemStack[] { recipe[0] }, new ItemStack[] { recipe[1] }));
     }
 
     private static void loadSmelteryRecipes() {

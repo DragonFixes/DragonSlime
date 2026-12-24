@@ -1,5 +1,7 @@
 package io.github.thebusybiscuit.slimefun5.implementation.items.blocks;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
@@ -11,6 +13,7 @@ import org.bukkit.Effect;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import com.cryptomorin.xseries.XMaterial;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.DataValues;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -25,11 +28,13 @@ import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.core.attributes.RecipeDisplayItem;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockUseHandler;
+import io.github.thebusybiscuit.slimefun5.core.machines.VersionItemForms;
 import io.github.thebusybiscuit.slimefun5.core.services.sounds.SoundEffect;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.integrations.Protections;
 import io.github.thebusybiscuit.slimefun5.implementation.items.SimpleSlimefunItem;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat;
 
 public class Composter extends SimpleSlimefunItem<BlockUseHandler> implements RecipeDisplayItem {
@@ -40,7 +45,7 @@ public class Composter extends SimpleSlimefunItem<BlockUseHandler> implements Re
     public Composter(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
         super(itemGroup, item, recipeType, recipe);
 
-        recipes = getMachineRecipes();
+        recipes = VersionItemForms.resolvePairs(getMachineRecipes());
     }
 
     @Override
@@ -52,12 +57,12 @@ public class Composter extends SimpleSlimefunItem<BlockUseHandler> implements Re
         List<ItemStack> items = new LinkedList<>();
 
         for (Material leave : Tag.LEAVES.getValues()) {
-            items.add(new ItemStack(leave, 8));
+            items.add(DataValues.anyVariant(leave, 8));
             items.add(new ItemStack(Material.DIRT));
         }
 
         for (Material sapling : Tag.SAPLINGS.getValues()) {
-            items.add(new ItemStack(sapling, 8));
+            items.add(DataValues.anyVariant(sapling, 8));
             items.add(new ItemStack(Material.DIRT));
         }
 
@@ -112,12 +117,11 @@ public class Composter extends SimpleSlimefunItem<BlockUseHandler> implements Re
 
     private void pushItem(Block b, ItemStack output) {
         Optional<Inventory> outputChest = findOutputChest(b, output);
+        Collection<ItemStack> homeless = outputChest.isPresent() ? InventoryCompat.addItem(outputChest.get(), output).values() : Collections.singletonList(output);
 
-        if (outputChest.isPresent()) {
-            outputChest.get().addItem(output);
-        } else {
+        for (ItemStack rest : homeless) {
             Location loc = b.getRelative(BlockFace.UP).getLocation();
-            b.getWorld().dropItemNaturally(loc, output);
+            b.getWorld().dropItemNaturally(loc, rest);
         }
     }
 

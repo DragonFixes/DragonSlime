@@ -66,10 +66,12 @@ final class MachinePlacement {
         final DirtyChestMenu menu;
         private final int[] storageSlots;
         private final int[] fillableSlots;
+        private final int[] outputSlots;
 
         PlacedMenu(BlockMenuPreset preset, DirtyChestMenu menu) {
             this.preset = preset;
             this.menu = menu;
+            this.outputSlots = menu.getOutputOnlySlots(new ItemStack(Material.IRON_INGOT));
             TreeSet<Integer> declared = declaredSlots(preset, menu);
             TreeSet<Integer> storage = new TreeSet<>(declared);
             TreeSet<Integer> fillable = new TreeSet<>(declared);
@@ -104,6 +106,11 @@ final class MachinePlacement {
          */
         int[] fillableSlots() {
             return fillableSlots;
+        }
+
+        /** {@link DirtyChestMenu#getOutputOnlySlots} for a plain item. */
+        int[] outputSlots() {
+            return outputSlots;
         }
 
         private static TreeSet<Integer> declaredSlots(BlockMenuPreset preset, DirtyChestMenu menu) {
