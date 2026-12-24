@@ -6,13 +6,13 @@ import io.github.thebusybiscuit.slimefun5.libraries.xseries.XMaterial;
 import com.github.relativobr.supreme.Supreme;
 import com.github.relativobr.supreme.util.ItemGroups;
 import com.github.relativobr.supreme.util.SupremeItemStack;
+import io.github.thebusybiscuit.slimefun5.api.events.MultiBlockCraftEvent;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.core.attributes.NotPlaceable;
 import io.github.thebusybiscuit.slimefun5.core.multiblocks.MultiBlockMachine;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
-import io.github.thebusybiscuit.slimefun5.libraries.dough.items.ItemUtils;
 import io.github.thebusybiscuit.slimefun5.libraries.paperlib.PaperLib;
 import io.github.thebusybiscuit.slimefun5.utils.SlimefunUtils;
 import java.util.List;
@@ -20,6 +20,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import io.github.thebusybiscuit.slimefun5.libraries.keys.NamespacedKey;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import org.bukkit.block.Furnace;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -76,6 +77,14 @@ public class MultiBlockGearFabricator extends MultiBlockMachine implements NotPl
         SlimefunItem outputItem = SlimefunItem.getByItem(output);
 
         if (outputItem == null || outputItem.canUse(p, true)) {
+          MultiBlockCraftEvent event = new MultiBlockCraftEvent(p, this, input, output.clone());
+
+          Bukkit.getPluginManager().callEvent(event);
+          if (event.isCancelled()) {
+            return;
+          }
+
+          ItemStack crafted = event.getOutput();
 
           if (furnaceInventory.getResult() != null) {
             Slimefun.getLocalization().sendMessage(p, "machines.full-inventory", true);
@@ -85,7 +94,7 @@ public class MultiBlockGearFabricator extends MultiBlockMachine implements NotPl
           for (int i = 0; i < inv.getContents().length; i++) {
             ItemStack item = inv.getItem(i);
             if (item != null) {
-              ItemUtils.consumeItem(item, input[i].getAmount(), false);
+              InventoryCompat.consumeSlot(inv, i, input[i].getAmount(), true);
             }
           }
 
@@ -97,7 +106,7 @@ public class MultiBlockGearFabricator extends MultiBlockMachine implements NotPl
           }
 
           if (furnaceInventory.getResult() == null) {
-            furnaceInventory.setResult(output);
+            furnaceInventory.setResult(crafted);
           }
         }
 

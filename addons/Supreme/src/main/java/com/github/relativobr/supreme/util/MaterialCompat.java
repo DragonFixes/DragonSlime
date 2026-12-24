@@ -2,6 +2,7 @@ package com.github.relativobr.supreme.util;
 
 import io.github.thebusybiscuit.slimefun5.libraries.xseries.XMaterial;
 import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
 import java.util.EnumMap;
@@ -30,6 +31,24 @@ public final class MaterialCompat {
             resolved = substitute(material);
         }
         return resolved != null ? resolved : Material.STONE;
+    }
+
+    /**
+     * A stack of {@code material} as core's {@code MaterialCompat.stack} builds it: with its legacy data value below
+     * 1.13, and core's own substitute when the running version lacks it.
+     *
+     * @implNote Only recipe ingredients and results go through here, so core alone decides how a recipe holding an
+     *           item this version lacks is handled. A multiblock structure keeps {@link #safe(XMaterial)}: it is
+     *           built from placed blocks, and core's substitute may be no block at all.
+     */
+    @Nonnull
+    public static ItemStack stack(@Nonnull XMaterial material) {
+        return io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat.stack(material);
+    }
+
+    @Nonnull
+    public static ItemStack stack(@Nonnull XMaterial material, int amount) {
+        return io.github.thebusybiscuit.slimefun5.utils.compatibility.MaterialCompat.stack(material, amount);
     }
 
     private static final Map<XMaterial, XMaterial> LEGACY_SUBSTITUTES = buildLegacySubstitutes();
