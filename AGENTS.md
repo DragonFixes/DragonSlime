@@ -89,6 +89,8 @@ are Gradle subprojects (`:addons:<Name>`, listed in `settings.gradle.kts`):
 - To pull later upstream addon work: `git subtree pull --prefix=addons/<Name>
   https://github.com/Slimefun5/<Name>.git development`, then re-check the
   addon's `build.gradle.kts` still applies `addons/addon.gradle`.
+  Keep this repo's side of conflicts in `.github/` (deleted here) and
+  `gradle.properties` (`addonVersion`, no `sfCoreVersion`).
 
 ## Build constraints that shape the code
 
@@ -121,11 +123,9 @@ are Gradle subprojects (`:addons:<Name>`, listed in `settings.gradle.kts`):
 - Tests compile and run on **Java 25 against MockBukkit (mock MC 1.21) and
   `paper-api 1.21.11`**, not against the 1.8.8 API + stubs used by main code.
   The test classpath deliberately does not extend `compileOnly`.
-- **Tests are whitelisted.** Only classes listed in `core/build.gradle.kts` are
-  compiled and run; most of the ~150 upstream tests predate the Java 8 port and
-  don't compile. A new test class must be added to **both** the
-  `compileTestJava` `include(...)` list and the `test` `include(...)` list, or
-  it silently never runs.
+- **Tests are whitelisted.** Every test class compiles, but only those in the `test`
+  task's `include(...)` list in `core/build.gradle.kts` run. Add a new test class
+  there, or it silently never runs.
 - `forkEvery = 1`: each test class gets its own JVM because
   `SlimefunItemSetup.setup()` has a JVM-static "registered once" guard.
 - `BootSmokeTest` boots the whole plugin under MockBukkit and registers every
