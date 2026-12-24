@@ -7,6 +7,7 @@ import io.github.sefiraat.networks.network.NetworkRoot;
 import io.github.sefiraat.networks.network.NodeDefinition;
 import io.github.sefiraat.networks.network.NodeType;
 import io.github.sefiraat.networks.utils.Theme;
+import io.github.sefiraat.networks.utils.WorldBoundKeys;
 import io.github.thebusybiscuit.slimefun5.api.events.PlayerRightClickEvent;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemSetting;
@@ -20,29 +21,36 @@ import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public class NetworkController extends NetworkObject {
 
     private static final String CRAYON = "crayon";
-    private static final Map<Location, NetworkRoot> NETWORKS = new HashMap<>();
-    private static final Set<Location> CRAYONS = new HashSet<>();
+    private static final ConcurrentMap<Location, NetworkRoot> NETWORKS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap.KeySetView<Location, Boolean> CRAYONS = ConcurrentHashMap.newKeySet();
+
+    static {
+        WorldBoundKeys.track(NETWORKS);
+        WorldBoundKeys.track(CRAYONS.getMap());
+    }
 
     private final ItemSetting<Integer> maxNodes;
-    protected final Map<Location, Boolean> firstTickMap = new HashMap<>();
+    protected final ConcurrentMap<Location, Boolean> firstTickMap = new ConcurrentHashMap<>();
 
     public NetworkController(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
         super(itemGroup, item, recipeType, recipe, NodeType.CONTROLLER);
 
         maxNodes = new IntRangeSetting(this, "max_nodes", 10, 2000, 5000);
         addItemSetting(maxNodes);
+        WorldBoundKeys.track(firstTickMap);
 
         addItemHandler(
             new BlockTicker() {
@@ -107,6 +115,15 @@ public class NetworkController extends NetworkObject {
                 }
             }
         }
+    }
+
+    @Override
+    protected void onBreak(@Nonnull BlockBreakEvent event) {
+        super.onBreak(event);
+        final Location location = event.getBlock().getLocation();
+        NETWORKS.remove(location);
+        CRAYONS.remove(location);
+        firstTickMap.remove(location);
     }
 
     @Override

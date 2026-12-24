@@ -100,38 +100,55 @@ public class NetworkVanillaPusher extends NetworkDirectional {
         sendDebugMessage(block.getLocation(), "WildChests detected: " + wildChests);
         sendDebugMessage(block.getLocation(), "Block detected as chest: " + isChest);
 
+        final boolean pushed;
         if (inventory instanceof FurnaceInventory) {
-            handleFurnace(stack, (FurnaceInventory) inventory);
+            pushed = handleFurnace(stack, (FurnaceInventory) inventory);
         } else if (inventory instanceof BrewerInventory) {
-            handleBrewingStand(stack, (BrewerInventory) inventory);
+            pushed = handleBrewingStand(stack, (BrewerInventory) inventory);
         } else if (wildChests && isChest) {
             sendDebugMessage(block.getLocation(), "WildChest test failed, escaping");
             return;
         } else if (InvUtils.fits(holder.getInventory(), stack)) {
             sendDebugMessage(block.getLocation(), "WildChest test passed.");
             holder.getInventory().addItem(stack);
-            stack.setAmount(0);
+            pushed = true;
+        } else {
+            pushed = false;
+        }
+
+        if (pushed) {
+            blockMenu.replaceExistingItem(INPUT_SLOT, null, false);
         }
     }
 
-    private void handleFurnace(@Nonnull ItemStack stack, @Nonnull FurnaceInventory furnace) {
+    /**
+     * @return whether the whole stack went in, so the caller empties its slot
+     * @implNote The caller empties the slot rather than the stack: on 1.8 to 1.10 a live menu stack set to amount
+     *           0 stays in the slot, so every pushed item was duplicated (see core's
+     *           {@code InventoryCompat#consumeSlot}).
+     */
+    private boolean handleFurnace(@Nonnull ItemStack stack, @Nonnull FurnaceInventory furnace) {
         if (MaterialCompat.isFuel(stack.getType()) && (furnace.getFuel() == null || furnace.getFuel().getType() == Material.AIR)) {
             furnace.setFuel(stack.clone());
-            stack.setAmount(0);
+            return true;
         } else if (!MaterialCompat.isFuel(stack.getType()) && (furnace.getSmelting() == null || furnace.getSmelting().getType() == Material.AIR)) {
             furnace.setSmelting(stack.clone());
-            stack.setAmount(0);
+            return true;
         }
+        return false;
     }
 
-    private void handleBrewingStand(@Nonnull ItemStack stack, @Nonnull BrewerInventory brewer) {
+    /**
+     * @return whether the whole stack went in, so the caller empties its slot
+     */
+    private boolean handleBrewingStand(@Nonnull ItemStack stack, @Nonnull BrewerInventory brewer) {
         if (stack.getType() == MaterialCompat.material(XMaterial.BLAZE_POWDER)) {
             if (brewer.getFuel() == null || brewer.getFuel().getType() == Material.AIR) {
                 brewer.setFuel(stack.clone());
-                stack.setAmount(0);
+                return true;
             } else if (brewer.getIngredient() == null || brewer.getIngredient().getType() == Material.AIR) {
                 brewer.setIngredient(stack.clone());
-                stack.setAmount(0);
+                return true;
             }
         } else if (stack.getType() == MaterialCompat.material(XMaterial.POTION)) {
             for (int i = 0; i < 3; i++) {
@@ -140,14 +157,14 @@ public class NetworkVanillaPusher extends NetworkDirectional {
                     final ItemStack[] contents = brewer.getContents();
                     contents[i] = stack.clone();
                     brewer.setContents(contents);
-                    stack.setAmount(0);
-                    return;
+                    return true;
                 }
             }
         } else if (brewer.getIngredient() == null || brewer.getIngredient().getType() == Material.AIR) {
             brewer.setIngredient(stack.clone());
-            stack.setAmount(0);
+            return true;
         }
+        return false;
     }
 
     @Nonnull

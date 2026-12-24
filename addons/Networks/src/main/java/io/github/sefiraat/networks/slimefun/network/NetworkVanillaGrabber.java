@@ -40,6 +40,8 @@ public class NetworkVanillaGrabber extends NetworkDirectional {
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 16, 17, 18, 20, 22, 23, 24, 26, 27, 28, 30, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
     };
     private static final int OUTPUT_SLOT = 25;
+    private static final int FURNACE_FUEL_SLOT = 1;
+    private static final int FURNACE_RESULT_SLOT = 2;
     private static final int NORTH_SLOT = 11;
     private static final int SOUTH_SLOT = 29;
     private static final int EAST_SLOT = 21;
@@ -110,40 +112,46 @@ public class NetworkVanillaGrabber extends NetworkDirectional {
         final Inventory inventory = holder.getInventory();
 
         if (inventory instanceof FurnaceInventory) {
-            FurnaceInventory furnaceInventory = (FurnaceInventory) inventory;
-            final ItemStack furnaceInventoryResult = furnaceInventory.getResult();
-            final ItemStack furnaceInventoryFuel = furnaceInventory.getFuel();
-            grabItem(blockMenu, furnaceInventoryResult);
+            final ItemStack furnaceInventoryFuel = ((FurnaceInventory) inventory).getFuel();
+            final boolean grabbedResult = grabItem(blockMenu, inventory, FURNACE_RESULT_SLOT);
 
-            if (furnaceInventoryFuel != null && furnaceInventoryFuel.getType() == MaterialCompat.material(XMaterial.BUCKET)) {
-                grabItem(blockMenu, furnaceInventoryFuel);
+            if (!grabbedResult
+                && furnaceInventoryFuel != null
+                && furnaceInventoryFuel.getType() == MaterialCompat.material(XMaterial.BUCKET)
+            ) {
+                grabItem(blockMenu, inventory, FURNACE_FUEL_SLOT);
             }
 
         } else if (inventory instanceof BrewerInventory) {
-            BrewerInventory brewerInventory = (BrewerInventory) inventory;
             for (int i = 0; i < 3; i++) {
-                final ItemStack stack = brewerInventory.getContents()[i];
+                final ItemStack stack = inventory.getItem(i);
                 if (stack != null && stack.getType() == MaterialCompat.material(XMaterial.POTION)) {
                     final PotionMeta potionMeta = (PotionMeta) stack.getItemMeta();
                     if (potionMeta.getBasePotionData().getType() != PotionType.WATER) {
-                        grabItem(blockMenu, stack);
+                        grabItem(blockMenu, inventory, i);
                         return;
                     }
                 }
             }
         } else {
-            for (ItemStack stack : inventory.getContents()) {
-                if (grabItem(blockMenu, stack)) {
+            for (int slot = 0; slot < inventory.getSize(); slot++) {
+                if (grabItem(blockMenu, inventory, slot)) {
                     return;
                 }
             }
         }
     }
 
-    private boolean grabItem(@Nonnull BlockMenu blockMenu, @Nullable ItemStack stack) {
+    /**
+     * @implNote Empties the slot rather than the stack: on 1.8 to 1.10 a live inventory stack set to amount 0
+     *           stays in the inventory, so every grabbed item was duplicated (see core's
+     *           {@code InventoryCompat#consumeSlot}).
+     */
+    private boolean grabItem(@Nonnull BlockMenu blockMenu, @Nonnull Inventory inventory, int slot) {
+        final ItemStack stack = inventory.getItem(slot);
         if (stack != null && stack.getType() != Material.AIR) {
             blockMenu.replaceExistingItem(OUTPUT_SLOT, stack.clone());
-            stack.setAmount(0);
+            inventory.setItem(slot, null);
             return true;
         } else {
             return false;

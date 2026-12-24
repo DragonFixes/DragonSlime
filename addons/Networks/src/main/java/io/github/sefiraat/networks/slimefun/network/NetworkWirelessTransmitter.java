@@ -8,6 +8,7 @@ import io.github.sefiraat.networks.slimefun.NetworkSlimefunItems;
 import io.github.sefiraat.networks.utils.MaterialCompat;
 import io.github.sefiraat.networks.utils.ParticleCompat;
 import io.github.sefiraat.networks.utils.Theme;
+import io.github.sefiraat.networks.utils.WorldBoundKeys;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
@@ -31,8 +32,8 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public class NetworkWirelessTransmitter extends NetworkObject {
 
@@ -58,7 +59,9 @@ public class NetworkWirelessTransmitter extends NetworkObject {
     private static final int REQUIRED_POWER = 500;
     private static final int TICKS_PER = 2;
 
-    private final Map<Location, Location> linkedLocations = new HashMap<>();
+    private final ConcurrentMap<Location, Location> linkedLocations = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Location, Integer> tickMap = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Location, Boolean> firstTick = new ConcurrentHashMap<>();
 
     public NetworkWirelessTransmitter(ItemGroup itemGroup,
                                       SlimefunItemStack item,
@@ -67,12 +70,12 @@ public class NetworkWirelessTransmitter extends NetworkObject {
     ) {
         super(itemGroup, item, recipeType, recipe, NodeType.WIRELESS_TRANSMITTER);
         this.getSlotsToDrop().add(TEMPLATE_SLOT);
+        WorldBoundKeys.track(linkedLocations);
+        WorldBoundKeys.track(tickMap);
+        WorldBoundKeys.track(firstTick);
 
         addItemHandler(
             new BlockTicker() {
-                private final Map<Location, Integer> tickMap = new HashMap<>();
-                private final Map<Location, Boolean> firstTick = new HashMap<>();
-
                 @Override
                 public boolean isSynchronized() {
                     return false;
@@ -208,7 +211,10 @@ public class NetworkWirelessTransmitter extends NetworkObject {
     @Override
     protected void onBreak(@Nonnull BlockBreakEvent event) {
         super.onBreak(event);
-        linkedLocations.remove(event.getBlock().getLocation());
+        final Location location = event.getBlock().getLocation();
+        linkedLocations.remove(location);
+        tickMap.remove(location);
+        firstTick.remove(location);
     }
 
     public void addLinkedLocation(@Nonnull Block block, @Nonnull Location linkedLocation) {

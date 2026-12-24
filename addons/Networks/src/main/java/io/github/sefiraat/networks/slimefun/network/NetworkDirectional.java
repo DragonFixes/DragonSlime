@@ -7,6 +7,7 @@ import io.github.sefiraat.networks.utils.MaterialCompat;
 import io.github.sefiraat.networks.utils.NetworkUtils;
 import io.github.sefiraat.networks.utils.ParticleCompat;
 import io.github.sefiraat.networks.utils.Theme;
+import io.github.sefiraat.networks.utils.WorldBoundKeys;
 import io.github.thebusybiscuit.slimefun5.libraries.xseries.XMaterial;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemSetting;
@@ -34,6 +35,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -45,10 +47,10 @@ import javax.annotation.Nullable;
 import javax.annotation.OverridingMethodsMustInvokeSuper;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public abstract class NetworkDirectional extends NetworkObject {
 
@@ -71,7 +73,11 @@ public abstract class NetworkDirectional extends NetworkObject {
         BlockFace.WEST
     );
 
-    private static final Map<Location, BlockFace> SELECTED_DIRECTION_MAP = new HashMap<>();
+    private static final ConcurrentMap<Location, BlockFace> SELECTED_DIRECTION_MAP = new ConcurrentHashMap<>();
+
+    static {
+        WorldBoundKeys.track(SELECTED_DIRECTION_MAP);
+    }
 
     private final ItemSetting<Integer> tickRate;
 
@@ -116,6 +122,12 @@ public abstract class NetworkDirectional extends NetworkObject {
                 }
             }
         );
+    }
+
+    @Override
+    protected void onBreak(@Nonnull BlockBreakEvent event) {
+        super.onBreak(event);
+        SELECTED_DIRECTION_MAP.remove(event.getBlock().getLocation());
     }
 
     private void updateGui(@Nullable BlockMenu blockMenu) {

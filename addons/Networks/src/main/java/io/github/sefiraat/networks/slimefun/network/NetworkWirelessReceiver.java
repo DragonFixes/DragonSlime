@@ -78,13 +78,7 @@ public class NetworkWirelessReceiver extends NetworkObject {
             return;
         }
 
-        final ItemStack itemStack = blockMenu.getItemInSlot(RECEIVED_SLOT);
-
-        if (itemStack == null || itemStack.getType() == Material.AIR) {
-            return;
-        }
-
-        definition.getNode().getRoot().addItemStack(itemStack);
+        definition.getNode().getRoot().addItemStack(blockMenu, RECEIVED_SLOT);
 
     }
 

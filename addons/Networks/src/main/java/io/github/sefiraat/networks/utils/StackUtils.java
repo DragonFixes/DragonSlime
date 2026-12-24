@@ -139,8 +139,8 @@ public class StackUtils {
 
         final Optional<String> optionalStackId1 = Slimefun.getItemDataService().getItemData(itemMeta);
         final Optional<String> optionalStackId2 = Slimefun.getItemDataService().getItemData(cachedMeta);
-        if (optionalStackId1.isPresent() && optionalStackId2.isPresent()) {
-            return optionalStackId1.get().equals(optionalStackId2.get());
+        if (optionalStackId1.isPresent() || optionalStackId2.isPresent()) {
+            return optionalStackId1.equals(optionalStackId2);
         }
 
         if (itemMeta.hasDisplayName() && (!itemMeta.getDisplayName().equals(cachedMeta.getDisplayName()))) {

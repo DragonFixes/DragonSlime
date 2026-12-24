@@ -167,14 +167,11 @@ public class NetworkEncoder extends NetworkObject {
 
         final ItemStack blueprintClone = StackUtils.getAsQuantity(blueprint, 1);
 
-        blueprint.setAmount(blueprint.getAmount() - 1);
+        blockMenu.consumeItem(BLANK_BLUEPRINT_SLOT);
         CraftingBlueprint.setBlueprint(blueprintClone, inputs, crafted);
 
         for (int recipeSlot : RECIPE_SLOTS) {
-            ItemStack slotItem = blockMenu.getItemInSlot(recipeSlot);
-            if (slotItem != null) {
-                slotItem.setAmount(slotItem.getAmount() - 1);
-            }
+            blockMenu.consumeItem(recipeSlot);
         }
 
         blockMenu.pushItem(blueprintClone, OUTPUT_SLOT);

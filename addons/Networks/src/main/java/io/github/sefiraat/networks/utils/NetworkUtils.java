@@ -10,12 +10,14 @@ import io.github.sefiraat.networks.slimefun.network.NetworkPusher;
 import io.github.sefiraat.networks.slimefun.tools.NetworkConfigurator;
 import io.github.sefiraat.networks.utils.datatypes.DataTypeMethods;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
+import io.github.thebusybiscuit.slimefun5.utils.compatibility.InventoryCompat;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -57,7 +59,7 @@ public class NetworkUtils {
                 final ItemStack stackToDrop = blockMenu.getItemInSlot(slot);
                 if (stackToDrop != null && stackToDrop.getType() != Material.AIR) {
                     blockMenu.getLocation().getWorld().dropItem(blockMenu.getLocation(), stackToDrop.clone());
-                    stackToDrop.setAmount(0);
+                    blockMenu.replaceExistingItem(slot, null, false);
                 }
             }
         }
@@ -67,10 +69,12 @@ public class NetworkUtils {
             for (ItemStack templateStack : templateStacks) {
                 if (templateStack != null && templateStack.getType() != Material.AIR) {
                     boolean worked = false;
-                    for (ItemStack stack : player.getInventory()) {
+                    final Inventory inventory = player.getInventory();
+                    for (int slot = 0; slot < inventory.getSize(); slot++) {
+                        final ItemStack stack = inventory.getItem(slot);
                         if (StackUtils.itemsMatch(stack, templateStack)) {
                             final ItemStack stackClone = StackUtils.getAsQuantity(stack, 1);
-                            stack.setAmount(stack.getAmount() - 1);
+                            InventoryCompat.consumeSlot(inventory, slot, 1, false);
                             blockMenu.replaceExistingItem(directional.getItemSlots()[i], stackClone);
                             player.sendMessage(Theme.SUCCESS + itemLabel(player, i)
                                 + Theme.PASSIVE + Messages.get(player, "configurator.item-added", "Item added into filter"));

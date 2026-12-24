@@ -7,12 +7,12 @@ import io.github.sefiraat.networks.network.SupportedRecipes;
 import io.github.sefiraat.networks.slimefun.NetworkSlimefunItems;
 import io.github.sefiraat.networks.utils.MaterialCompat;
 import io.github.sefiraat.networks.utils.Theme;
+import io.github.sefiraat.networks.utils.WorldBoundKeys;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun5.libraries.dough.items.CustomItemStack;
-import io.github.thebusybiscuit.slimefun5.libraries.dough.items.ItemUtils;
 import io.github.thebusybiscuit.slimefun5.libraries.dough.protection.Interaction;
 import io.github.thebusybiscuit.slimefun5.libraries.xseries.XMaterial;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
@@ -26,8 +26,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public class NetworkCraftingGrid extends AbstractGrid {
 
@@ -59,7 +60,11 @@ public class NetworkCraftingGrid extends AbstractGrid {
         Theme.CLICK_INFO + "Shift Left Click: " + Theme.PASSIVE + "Try to return items"
     );
 
-    private static final Map<Location, GridCache> CACHE_MAP = new HashMap<>();
+    private static final ConcurrentMap<Location, GridCache> CACHE_MAP = new ConcurrentHashMap<>();
+
+    static {
+        WorldBoundKeys.track(CACHE_MAP);
+    }
 
 
     public NetworkCraftingGrid(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
@@ -236,7 +241,7 @@ public class NetworkCraftingGrid extends AbstractGrid {
             if (itemInSlot != null) {
                 final ItemStack itemInSlotClone = itemInSlot.clone();
                 itemInSlotClone.setAmount(1);
-                ItemUtils.consumeItem(menu.getItemInSlot(recipeSlot), 1, true);
+                menu.consumeItem(recipeSlot, 1, true);
                 if (menu.getItemInSlot(recipeSlot) == null) {
                     final GridItemRequest request = new GridItemRequest(itemInSlotClone, 1, player);
                     final ItemStack requestingStack = definition.getNode().getRoot().getItemStack(request);
@@ -256,12 +261,7 @@ public class NetworkCraftingGrid extends AbstractGrid {
         }
 
         for (int recipeSlot : CRAFT_ITEMS) {
-            final ItemStack stack = menu.getItemInSlot(recipeSlot);
-
-            if (stack == null || stack.getType() == Material.AIR) {
-                continue;
-            }
-            definition.getNode().getRoot().addItemStack(stack);
+            definition.getNode().getRoot().addItemStack(menu, recipeSlot);
         }
     }
 }

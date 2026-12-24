@@ -484,7 +484,9 @@ public class NetworkRoot extends NetworkNode {
         ItemStack stackToReturn = null;
 
         for (BlockMenu blockMenu : getCellMenus()) {
-            for (ItemStack itemStack : blockMenu.getContents()) {
+            final ItemStack[] contents = blockMenu.getContents();
+            for (int slot = 0; slot < contents.length; slot++) {
+                final ItemStack itemStack = contents[slot];
                 if (itemStack == null
                     || itemStack.getType() == Material.AIR
                     || !StackUtils.itemsMatch(request, itemStack, true)
@@ -499,7 +501,7 @@ public class NetworkRoot extends NetworkNode {
                     stackToReturn = itemStack.clone();
                     stackToReturn.setAmount(1);
                     request.receiveAmount(1);
-                    itemStack.setAmount(itemStack.getAmount() - 1);
+                    takeFromSlot(blockMenu, slot, itemStack, 1);
                 }
 
                 if (request.getAmount() <= 0) {
@@ -508,12 +510,12 @@ public class NetworkRoot extends NetworkNode {
 
                 if (request.getAmount() <= itemStack.getAmount()) {
                     stackToReturn.setAmount(stackToReturn.getAmount() + request.getAmount());
-                    itemStack.setAmount(itemStack.getAmount() - request.getAmount());
+                    takeFromSlot(blockMenu, slot, itemStack, request.getAmount());
                     return stackToReturn;
                 } else {
                     stackToReturn.setAmount(stackToReturn.getAmount() + itemStack.getAmount());
                     request.receiveAmount(itemStack.getAmount());
-                    itemStack.setAmount(0);
+                    takeFromSlot(blockMenu, slot, itemStack, itemStack.getAmount());
                 }
             }
         }
@@ -534,7 +536,7 @@ public class NetworkRoot extends NetworkNode {
                     stackToReturn = itemStack.clone();
                     stackToReturn.setAmount(1);
                     request.receiveAmount(1);
-                    itemStack.setAmount(itemStack.getAmount() - 1);
+                    takeFromSlot(blockMenu, slot, itemStack, 1);
                 }
 
                 if (request.getAmount() <= 0) {
@@ -543,12 +545,12 @@ public class NetworkRoot extends NetworkNode {
 
                 if (request.getAmount() <= itemStack.getAmount()) {
                     stackToReturn.setAmount(stackToReturn.getAmount() + request.getAmount());
-                    itemStack.setAmount(itemStack.getAmount() - request.getAmount());
+                    takeFromSlot(blockMenu, slot, itemStack, request.getAmount());
                     return stackToReturn;
                 } else {
                     stackToReturn.setAmount(stackToReturn.getAmount() + itemStack.getAmount());
                     request.receiveAmount(itemStack.getAmount());
-                    itemStack.setAmount(0);
+                    takeFromSlot(blockMenu, slot, itemStack, itemStack.getAmount());
                 }
             }
         }
@@ -569,7 +571,7 @@ public class NetworkRoot extends NetworkNode {
                 stackToReturn = itemStack.clone();
                 stackToReturn.setAmount(1);
                 request.receiveAmount(1);
-                itemStack.setAmount(itemStack.getAmount() - 1);
+                takeFromSlot(blockMenu, NetworkGreedyBlock.INPUT_SLOT, itemStack, 1);
             }
 
             if (request.getAmount() <= 0) {
@@ -578,12 +580,12 @@ public class NetworkRoot extends NetworkNode {
 
             if (request.getAmount() <= itemStack.getAmount()) {
                 stackToReturn.setAmount(stackToReturn.getAmount() + request.getAmount());
-                itemStack.setAmount(itemStack.getAmount() - request.getAmount());
+                takeFromSlot(blockMenu, NetworkGreedyBlock.INPUT_SLOT, itemStack, request.getAmount());
                 return stackToReturn;
             } else {
                 stackToReturn.setAmount(stackToReturn.getAmount() + itemStack.getAmount());
                 request.receiveAmount(itemStack.getAmount());
-                itemStack.setAmount(0);
+                takeFromSlot(blockMenu, NetworkGreedyBlock.INPUT_SLOT, itemStack, itemStack.getAmount());
             }
         }
 
@@ -627,6 +629,18 @@ public class NetworkRoot extends NetworkNode {
         }
 
         return stackToReturn;
+    }
+
+    /**
+     * @implNote The slot is cleared once the stack is used up: on 1.8 to 1.10 a live menu stack set to amount 0
+     *           stays in the slot, so every item the network took from it was handed out and kept (see core's
+     *           {@code InventoryCompat#consumeSlot}).
+     */
+    private static void takeFromSlot(@Nonnull BlockMenu blockMenu, int slot, @Nonnull ItemStack itemStack, int amount) {
+        itemStack.setAmount(itemStack.getAmount() - amount);
+        if (itemStack.getAmount() <= 0) {
+            blockMenu.replaceExistingItem(slot, null, false);
+        }
     }
 
     public boolean contains(@Nonnull ItemRequest[] requests) {
@@ -716,6 +730,24 @@ public class NetworkRoot extends NetworkNode {
         return false;
     }
 
+    /**
+     * Adds the stack held in a menu slot to the network and clears the slot once all of it went in.
+     *
+     * @implNote The slot is written here rather than left to the stack: on 1.8 to 1.10 a live menu stack set to
+     *           amount 0 stays in the slot, so every item absorbed whole was stored and kept (see core's
+     *           {@code InventoryCompat#consumeSlot}).
+     */
+    public void addItemStack(@Nonnull BlockMenu blockMenu, int slot) {
+        final ItemStack itemStack = blockMenu.getItemInSlot(slot);
+        if (itemStack == null || itemStack.getType() == Material.AIR) {
+            return;
+        }
+        addItemStack(itemStack);
+        if (itemStack.getAmount() <= 0) {
+            blockMenu.replaceExistingItem(slot, null, false);
+        }
+    }
+
     public void addItemStack(@Nonnull ItemStack incoming) {
         for (BlockMenu blockMenu : getGreedyBlocks()) {
             final ItemStack template = blockMenu.getItemInSlot(NetworkGreedyBlock.TEMPLATE_SLOT);
@@ -784,7 +816,7 @@ public class NetworkRoot extends NetworkNode {
                     // Mark dirty otherwise changes will not save
                     blockMenu.markDirty();
 
-                    if (incomingStackAmount == 0) {
+                    if (incoming.getAmount() <= 0) {
                         return;
                     }
                 }
@@ -792,7 +824,7 @@ public class NetworkRoot extends NetworkNode {
             }
         }
 
-        if (fallbackBlockMenu != null) {
+        if (fallbackBlockMenu != null && incoming.getAmount() > 0) {
             fallbackBlockMenu.replaceExistingItem(fallBackSlot, incoming.clone());
             incoming.setAmount(0);
         }

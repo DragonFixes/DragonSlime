@@ -25,7 +25,6 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import io.github.sefiraat.networks.utils.MaterialCompat;
 import io.github.sefiraat.networks.utils.ParticleCompat;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
@@ -115,12 +114,7 @@ public class NetworkVacuum extends NetworkObject {
         }
 
         for (int inputSlot : INPUT_SLOTS) {
-            final ItemStack itemStack = blockMenu.getItemInSlot(inputSlot);
-
-            if (itemStack == null || itemStack.getType() == Material.AIR) {
-                continue;
-            }
-            definition.getNode().getRoot().addItemStack(itemStack);
+            definition.getNode().getRoot().addItemStack(blockMenu, inputSlot);
         }
     }
 

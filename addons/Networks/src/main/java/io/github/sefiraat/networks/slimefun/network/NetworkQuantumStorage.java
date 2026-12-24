@@ -7,6 +7,7 @@ import io.github.sefiraat.networks.utils.Keys;
 import io.github.sefiraat.networks.utils.MaterialCompat;
 import io.github.sefiraat.networks.utils.StackUtils;
 import io.github.sefiraat.networks.utils.Theme;
+import io.github.sefiraat.networks.utils.WorldBoundKeys;
 import io.github.sefiraat.networks.utils.datatypes.PersistentQuantumStorageType;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.LiveLore;
@@ -14,6 +15,7 @@ import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun5.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun5.core.attributes.DistinctiveItem;
+import io.github.thebusybiscuit.slimefun5.core.attributes.VirtualItemStorage;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockBreakHandler;
 import io.github.thebusybiscuit.slimefun5.core.handlers.BlockPlaceHandler;
 import io.github.thebusybiscuit.slimefun5.implementation.Slimefun;
@@ -44,11 +46,13 @@ import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
-public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveItem {
+public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveItem, VirtualItemStorage {
 
     /** Slots 0 to 35, the main inventory and hotbar on every version; {@code getStorageContents} is 1.9+. */
     private static final int PLAYER_STORAGE_SLOTS = 36;
@@ -124,9 +128,11 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
     private static final int[] OUTPUT_SLOTS = new int[]{6, 8};
     private static final int[] BACKGROUND_SLOTS = new int[]{9, 10, 11, 12, 14, 15, 16, 17};
 
-    private static final Map<Location, QuantumCache> CACHES = new HashMap<>();
+    private static final ConcurrentMap<Location, QuantumCache> CACHES = new ConcurrentHashMap<>();
 
     static {
+        WorldBoundKeys.track(CACHES);
+
         final ItemMeta itemMeta = NO_ITEM.getItemMeta();
         // Version-safe PDC marker (no-op pre-1.14); stored as a byte to mirror dough's boolean encoding.
         PdcCompat.set(itemMeta, Keys.newKey("display"), "BYTE", (byte) 1);
@@ -173,6 +179,11 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         );
     }
 
+    /**
+     * @implNote The input slot is cleared once fully absorbed: on 1.8 to 1.10 a live menu stack set to amount 0 stays
+     *           in the slot, so the cache counted the same input again every tick (see core's
+     *           {@code InventoryCompat#consumeSlot}).
+     */
     private void onTick(Block block) {
         final BlockMenu blockMenu = BlockStorage.getInventory(block);
 
@@ -194,6 +205,9 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         final ItemStack input = blockMenu.getItemInSlot(INPUT_SLOT);
         if (input != null && input.getType() != Material.AIR) {
             tryInputItem(blockMenu.getLocation(), new ItemStack[]{input}, cache);
+            if (input.getAmount() <= 0) {
+                blockMenu.replaceExistingItem(INPUT_SLOT, null, false);
+            }
         }
 
         final ItemStack output = blockMenu.getItemInSlot(OUTPUT_SLOT);
@@ -435,10 +449,9 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
     protected void onBreak(@Nonnull BlockBreakEvent event) {
         final Location location = event.getBlock().getLocation();
         final BlockMenu blockMenu = BlockStorage.getInventory(event.getBlock());
+        final QuantumCache cache = CACHES.remove(location);
 
         if (blockMenu != null) {
-            final QuantumCache cache = CACHES.remove(blockMenu.getLocation());
-
             if (cache != null && cache.getAmount() > 0 && cache.getItemStack() != null) {
                 final ItemStack itemToDrop = this.getItem().clone();
                 final ItemMeta itemMeta = itemToDrop.getItemMeta();
@@ -511,6 +524,11 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
         return getItemStack(cache, blockMenu, cache.getItemStack().getMaxStackSize());
     }
 
+    /**
+     * @implNote The output slot is cleared once the request takes all of it: on 1.8 to 1.10 a live menu stack set to
+     *           amount 0 stays in the slot, so the network received the items and the slot kept them (see core's
+     *           {@code InventoryCompat#consumeSlot}).
+     */
     @ParametersAreNonnullByDefault
     @Nullable
     public static ItemStack getItemStack(@Nonnull QuantumCache cache, @Nonnull BlockMenu blockMenu, int amount) {
@@ -534,12 +552,16 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
                     output.setAmount(output.getAmount() - additional);
                     fetched.setAmount(fetched.getAmount() + additional);
                 }
+                if (output.getAmount() <= 0) {
+                    blockMenu.replaceExistingItem(OUTPUT_SLOT, null, false);
+                }
             }
             syncBlock(blockMenu.getLocation(), cache);
             return fetched;
         } else {
+            final ItemStack fetched = cache.withdrawItem(amount);
             syncBlock(blockMenu.getLocation(), cache);
-            return cache.withdrawItem(amount);
+            return fetched;
         }
     }
 
@@ -570,6 +592,19 @@ public class NetworkQuantumStorage extends SlimefunItem implements DistinctiveIt
 
     public static int[] getSizes() {
         return SIZES;
+    }
+
+    /** The cache's count only: the stack in the output slot has already been taken out of it. */
+    @Nonnull
+    @Override
+    public Map<ItemStack, Long> getVirtuallyStored(@Nonnull Location location) {
+        final QuantumCache cache = CACHES.get(location);
+        if (cache == null || cache.getItemStack() == null || cache.getAmount() <= 0) {
+            return Collections.emptyMap();
+        }
+        final ItemStack kind = cache.getItemStack().clone();
+        kind.setAmount(1);
+        return Collections.singletonMap(kind, (long) cache.getAmount());
     }
 
     @Override

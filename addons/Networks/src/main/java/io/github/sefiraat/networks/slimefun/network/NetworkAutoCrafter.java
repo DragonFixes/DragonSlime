@@ -13,6 +13,7 @@ import io.github.sefiraat.networks.utils.MaterialCompat;
 import io.github.sefiraat.networks.utils.ParticleCompat;
 import io.github.sefiraat.networks.utils.StackUtils;
 import io.github.sefiraat.networks.utils.Theme;
+import io.github.sefiraat.networks.utils.WorldBoundKeys;
 import io.github.sefiraat.networks.utils.datatypes.PersistentCraftingBlueprintType;
 import io.github.thebusybiscuit.slimefun5.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun5.api.items.SlimefunItem;
@@ -33,6 +34,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -41,6 +43,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public class NetworkAutoCrafter extends NetworkObject {
 
@@ -64,7 +68,11 @@ public class NetworkAutoCrafter extends NetworkObject {
     private final int chargePerCraft;
     private final boolean withholding;
 
-    private static final Map<Location, BlueprintInstance> INSTANCE_MAP = new HashMap<>();
+    private static final ConcurrentMap<Location, BlueprintInstance> INSTANCE_MAP = new ConcurrentHashMap<>();
+
+    static {
+        WorldBoundKeys.track(INSTANCE_MAP);
+    }
 
     public NetworkAutoCrafter(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe, int chargePerCraft, boolean withholding) {
         super(itemGroup, item, recipeType, recipe, NodeType.CRAFTER);
@@ -94,6 +102,12 @@ public class NetworkAutoCrafter extends NetworkObject {
         );
     }
 
+    @Override
+    protected void onBreak(@Nonnull BlockBreakEvent event) {
+        super.onBreak(event);
+        INSTANCE_MAP.remove(event.getBlock().getLocation());
+    }
+
     protected void craftPreFlight(@Nonnull BlockMenu blockMenu) {
 
         releaseCache(blockMenu);
@@ -107,10 +121,7 @@ public class NetworkAutoCrafter extends NetworkObject {
         final NetworkRoot root = definition.getNode().getRoot();
 
         if (!this.withholding) {
-            final ItemStack stored = blockMenu.getItemInSlot(OUTPUT_SLOT);
-            if (stored != null && stored.getType() != Material.AIR) {
-                root.addItemStack(stored);
-            }
+            root.addItemStack(blockMenu, OUTPUT_SLOT);
         }
 
         final ItemStack blueprint = blockMenu.getItemInSlot(BLUEPRINT_SLOT);

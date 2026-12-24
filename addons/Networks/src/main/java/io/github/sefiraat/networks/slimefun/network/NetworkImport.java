@@ -18,7 +18,6 @@ import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
 import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
 import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
-import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -76,12 +75,7 @@ public class NetworkImport extends NetworkObject {
         }
 
         for (int inputSlot : INPUT_SLOTS) {
-            final ItemStack itemStack = blockMenu.getItemInSlot(inputSlot);
-
-            if (itemStack == null || itemStack.getType() == Material.AIR) {
-                continue;
-            }
-            definition.getNode().getRoot().addItemStack(itemStack);
+            definition.getNode().getRoot().addItemStack(blockMenu, inputSlot);
         }
     }
 
