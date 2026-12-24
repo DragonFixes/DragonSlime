@@ -16,6 +16,9 @@ public final class SMGItemSetup {
     private SMGItemSetup() {}
 
     public static void setup(@Nonnull SimpleMaterialGenerators plugin) {
+        GeneratorSettings settings = new GeneratorSettings(plugin.getConfig(), plugin.getLogger());
+        settings.reportIgnored();
+
         new GeneratorMultiblock(SMGItems.SMG_ITEM_CATEGORY, SMGItems.SMG_GENERATOR_MULTIBLOCK).register(plugin);
 
 		/*	Template for adding more items
@@ -43,8 +46,8 @@ public final class SMGItemSetup {
                 new ItemStack(MaterialCompat.safe(XMaterial.SMOOTH_STONE)), new ItemStack(MaterialCompat.safe(XMaterial.SMOOTH_STONE)),
 				new ItemStack(MaterialCompat.safe(XMaterial.SMOOTH_STONE))
             })
-            .setItem(MaterialCompat.safe(XMaterial.COBBLESTONE))
-            .setRate(4)
+            .setItem(MaterialCompat.safe(XMaterial.COBBLESTONE), settings.amount("cobblestone"))
+            .setRate(settings.rate("cobblestone", 4))
             .register(plugin);
 
         new BrokenGenerator(SMGItems.SMG_ITEM_CATEGORY,
@@ -64,8 +67,8 @@ public final class SMGItemSetup {
                 SlimefunItems.SOLDER_INGOT.item(), SMGItems.SMG_GENERATOR_STONE_BROKEN.item(), SlimefunItems.SOLDER_INGOT.item(),
                 new ItemStack(MaterialCompat.safe(XMaterial.STONE)), SlimefunItems.SOLDER_INGOT.item(), new ItemStack(MaterialCompat.safe(XMaterial.STONE))
             })
-            .setItem(MaterialCompat.safe(XMaterial.STONE))
-            .setRate(8)
+            .setItem(MaterialCompat.safe(XMaterial.STONE), settings.amount("stone"))
+            .setRate(settings.rate("stone", 8))
             .register(plugin);
 
         new BrokenGenerator(SMGItems.SMG_ITEM_CATEGORY,
@@ -86,8 +89,8 @@ public final class SMGItemSetup {
 				new ItemStack(MaterialCompat.safe(XMaterial.IRON_BARS)),
                 new ItemStack(MaterialCompat.safe(XMaterial.SMOOTH_STONE)), SlimefunItems.STEEL_INGOT.item(), new ItemStack(MaterialCompat.safe(XMaterial.SMOOTH_STONE))
             })
-            .setItem(MaterialCompat.safe(XMaterial.SMOOTH_STONE))
-            .setRate(12)
+            .setItem(MaterialCompat.safe(XMaterial.SMOOTH_STONE), settings.amount("smooth-stone"))
+            .setRate(settings.rate("smooth-stone", 12))
             .register(plugin);
 
         new BrokenGenerator(SMGItems.SMG_ITEM_CATEGORY,
@@ -107,8 +110,8 @@ public final class SMGItemSetup {
                 SlimefunItems.BILLON_INGOT.item(), SMGItems.SMG_GENERATOR_GRAVEL_BROKEN.item(), SlimefunItems.BILLON_INGOT.item(),
                 new ItemStack(MaterialCompat.safe(XMaterial.STONE_BRICKS)), SlimefunItems.BILLON_INGOT.item(), new ItemStack(MaterialCompat.safe(XMaterial.STONE_BRICKS))
             })
-            .setItem(MaterialCompat.safe(XMaterial.GRAVEL))
-            .setRate(6)
+            .setItem(MaterialCompat.safe(XMaterial.GRAVEL), settings.amount("gravel"))
+            .setRate(settings.rate("gravel", 6))
             .register(plugin);
 
         new BrokenGenerator(SMGItems.SMG_ITEM_CATEGORY,
@@ -128,8 +131,8 @@ public final class SMGItemSetup {
                 SlimefunItems.DURALUMIN_INGOT.item(), SMGItems.SMG_GENERATOR_SAND_BROKEN.item(), SlimefunItems.DURALUMIN_INGOT.item(),
                 new ItemStack(MaterialCompat.safe(XMaterial.SANDSTONE)), SlimefunItems.DURALUMIN_INGOT.item(), new ItemStack(MaterialCompat.safe(XMaterial.SANDSTONE))
             })
-            .setItem(MaterialCompat.safe(XMaterial.SAND))
-            .setRate(8)
+            .setItem(MaterialCompat.safe(XMaterial.SAND), settings.amount("sand"))
+            .setRate(settings.rate("sand", 8))
             .register(plugin);
 
         new MaterialGenerator(SMGItems.SMG_ITEM_CATEGORY,
@@ -140,8 +143,8 @@ public final class SMGItemSetup {
                 SlimefunItems.BRASS_INGOT.item(), SMGItems.SMG_GENERATOR_SAND.item(), SlimefunItems.BRASS_INGOT.item(),
                 null, null, null
             })
-            .setItem(MaterialCompat.safe(XMaterial.GLASS))
-            .setRate(12)
+            .setItem(MaterialCompat.safe(XMaterial.GLASS), settings.amount("glass"))
+            .setRate(settings.rate("glass", 12))
             .register(plugin);
 
         new MaterialGenerator(SMGItems.SMG_ITEM_CATEGORY,
@@ -152,8 +155,8 @@ public final class SMGItemSetup {
                 SMGItems.SMG_GENERATOR_STONE.item(), new ItemStack(MaterialCompat.safe(XMaterial.LAVA_BUCKET)), SMGItems.SMG_GENERATOR_STONE.item(),
                 SMGItems.SMG_GENERATOR_STONE.item(), SlimefunItems.COMPOSTER.item(), SMGItems.SMG_GENERATOR_STONE.item()
             })
-            .setItem(MaterialCompat.safe(XMaterial.NETHERRACK))
-            .setRate(6)
+            .setItem(MaterialCompat.safe(XMaterial.NETHERRACK), settings.amount("netherrack"))
+            .setRate(settings.rate("netherrack", 6))
             .register(plugin);
 
         new MaterialGenerator(SMGItems.SMG_ITEM_CATEGORY,
@@ -164,8 +167,8 @@ public final class SMGItemSetup {
                 new ItemStack(MaterialCompat.safe(XMaterial.ROTTEN_FLESH)), new ItemStack(MaterialCompat.safe(XMaterial.WATER_BUCKET)), new ItemStack(MaterialCompat.safe(XMaterial.BONE)),
                 SMGItems.SMG_GENERATOR_SAND.item(), SlimefunItems.COMPOSTER.item(), SMGItems.SMG_GENERATOR_SAND.item()
             })
-            .setItem(MaterialCompat.safe(XMaterial.SOUL_SAND))
-            .setRate(8)
+            .setItem(MaterialCompat.safe(XMaterial.SOUL_SAND), settings.amount("soul-sand"))
+            .setRate(settings.rate("soul-sand", 8))
             .register(plugin);
     }
 }

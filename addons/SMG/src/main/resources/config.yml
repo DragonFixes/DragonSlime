@@ -1,2 +1,34 @@
 options:
   auto-update: true
+
+# How fast each generator works and how much it makes. Read once at start-up, so restart the server after a change.
+# rate-in-ticks: a generator produces once every this many Slimefun ticks. Lower is faster.
+#   One Slimefun tick is URID.custom-ticker-delay of Slimefun's own config.yml, 10 server ticks unless you changed it.
+#   Values: whole number, 2 or more
+# output-amount: how many items it produces each time.
+#   Values: whole number from 1 to 64
+generators:
+  cobblestone:
+    rate-in-ticks: 4
+    output-amount: 1
+  stone:
+    rate-in-ticks: 8
+    output-amount: 1
+  smooth-stone:
+    rate-in-ticks: 12
+    output-amount: 1
+  gravel:
+    rate-in-ticks: 6
+    output-amount: 1
+  sand:
+    rate-in-ticks: 8
+    output-amount: 1
+  glass:
+    rate-in-ticks: 12
+    output-amount: 1
+  netherrack:
+    rate-in-ticks: 6
+    output-amount: 1
+  soul-sand:
+    rate-in-ticks: 8
+    output-amount: 1

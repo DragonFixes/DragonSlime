@@ -61,13 +61,11 @@ public class MaterialGenerator extends SlimefunItem {
                 Inventory inv = ((InventoryHolder) state).getInventory();
                 if (inv.firstEmpty() != -1) {
                     final BlockPosition pos = new BlockPosition(b);
-                    int progress = generatorProgress.getOrDefault(pos, 0);
+                    int progress = generatorProgress.getOrDefault(pos, 0) + 1;
 
                     if (progress >= this.rate) {
                         progress = 0;
-                        inv.addItem(this.item);
-                    } else {
-                        progress++;
+                        inv.addItem(this.item.clone());
                     }
                     generatorProgress.put(pos, progress);
                 }
@@ -76,13 +74,25 @@ public class MaterialGenerator extends SlimefunItem {
     }
 
     public final MaterialGenerator setItem(@Nonnull Material material) {
-        this.item = new ItemStack(material);
+        return setItem(material, 1);
+    }
+
+    public final MaterialGenerator setItem(@Nonnull Material material, int amount) {
+        this.item = new ItemStack(material, Math.max(1, amount));
         return this;
     }
 
     public final MaterialGenerator setRate(int rateTicks) {
         this.rate = Math.max(rateTicks, 2);
         return this;
+    }
+
+    public final int getRate() {
+        return this.rate;
+    }
+
+    public final ItemStack getOutputItem() {
+        return this.item.clone();
     }
 }
 
